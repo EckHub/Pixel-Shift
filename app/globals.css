@@ -390,6 +390,8 @@ h1 { margin: 10px 0 5px; font-size: clamp(25px, 2.6vw, 34px); line-height: 1.15;
 .editor-field > span { color: #777972; font: 8px 'Geist Mono', monospace; letter-spacing: .08em; }
 .editor-field select { width: 100%; height: 34px; appearance: none; border: 1px solid #41433d; border-radius: 3px; padding: 0 26px 0 9px; background: #292b27; color: #d8d8d1; font-size: 10px; cursor: pointer; }
 .editor-field select[aria-invalid="true"] { border-color: #ad8057; color: #dfb78b; }
+.editor-field select:disabled, .primary-button:disabled { opacity: .55; cursor: not-allowed; }
+.mode-alert { color: #ffca80; }
 .editor-field > svg { width: 12px; height: 12px; position: absolute; right: 8px; bottom: 11px; color: #858780; pointer-events: none; }
 .field-warning { margin-top: 7px; color: #dbb888; font-size: 9px; }
 .profile-inline-monitor { display: flex; align-items: center; gap: 7px; padding-top: 10px; color: #92948d; font: 8px 'Geist Mono', monospace; }

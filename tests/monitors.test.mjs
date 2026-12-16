@@ -1,6 +1,9 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { aspectRatio, migrateTarget, profileForMonitor, rememberScreens, resolveLegacyId } from "../lib/monitors.ts"
+import {
+  aspectRatio, fromMode, matchingMode, migrateTarget, modeOptions, profileForMonitor,
+  profileIssue, rateKey, rateLabel, rememberScreens, resolveLegacyId, selectMode,
+} from "../lib/monitors.ts"
 
 const primary = { id: "path-A", name: "Ekran 1", model: "Panel", resolution: "1920 × 1080", refresh: "59.94 Hz" }
 const secondary = { ...primary, id: "path-B", name: "Ekran 2" }
@@ -35,4 +38,51 @@ test("desktop defaults preserve current frequency, portrait and wide aspect rati
   assert.equal(aspectRatio("1920 × 1200"), "16:10")
   assert.equal(aspectRatio("1080 × 1920"), "9:16")
   assert.equal(aspectRatio("5120 × 1440"), "32:9")
+})
+
+const mode = (width, height, numerator, denominator = 1) => ({ width, height, numerator, denominator })
+const fractional = mode(1920, 1080, 60000, 1001)
+const first = { ...primary, modes: [
+  fractional, mode(1920, 1080, 60), mode(1280, 720, 120), mode(1280, 960, 144),
+  mode(1280, 1024, 75), mode(1920, 1200, 60), mode(2560, 1080, 100),
+] }
+const second = { ...secondary, modes: [mode(1600, 1200, 75), mode(1920, 1080, 120)] }
+
+test("ratios, sizes and available rates cascade from one device only", () => {
+  const profile = profileForMonitor(first)
+  const { ratios, resolutions, rates } = modeOptions(profile, first)
+  assert.deepEqual(new Set(ratios), new Set(["16:9", "16:10", "4:3", "5:4", "64:27"]))
+  assert.deepEqual(resolutions, ["1920 × 1080", "1280 × 720"])
+  assert.deepEqual(rates.map(rateKey), ["60/1", "60000/1001"])
+  const smaller = selectMode(profile, first, "resolution", "1280 × 720")
+  assert.equal(smaller.refresh, "120 Hz")
+  assert.equal(selectMode(smaller, first, "refresh", "60/1"), smaller)
+  const changed = selectMode(smaller, first, "ratio", "4:3")
+  assert.deepEqual(changed, fromMode("", first.modes[3]))
+  assert.equal(selectMode(changed, first, "resolution", "1600 × 1200"), changed)
+})
+
+test("fractional, integer and legacy rates remain distinct after a JSON round trip", () => {
+  const saved = JSON.parse(JSON.stringify(profileForMonitor(first)))
+  assert.equal(rateKey(saved.rate), "60000/1001")
+  assert.equal(matchingMode(saved, first), fractional)
+  assert.equal(rateLabel(fractional, first.modes), "59,94 Hz")
+  const exact = selectMode(saved, first, "refresh", "60/1")
+  assert.equal(matchingMode(exact, first), first.modes[1])
+  assert.equal(matchingMode({ ...exact, rate: undefined }, first), first.modes[1])
+  assert.equal(matchingMode({ ...saved, rate: { numerator: 5994, denominator: 100 } }, first), undefined)
+})
+
+test("a missing device or an invalid saved combination stays intact and cannot supply options", () => {
+  const saved = Object.freeze(fromMode(first.id, fractional))
+  assert.match(profileIssue(saved, undefined), /bağlı değil/)
+  assert.match(profileIssue(saved, primary), /okunamadı/)
+  assert.match(profileIssue(saved, second), /desteklenmiyor/)
+  assert.equal(modeOptions(saved, undefined).ratios.length, 0)
+  assert.equal(modeOptions(saved, second).selected, undefined)
+  assert.equal(rememberScreens([], [first])[0].modes, undefined)
+  const moved = selectMode(saved, second, "monitor", second.id)
+  assert.equal(moved.monitor, second.id)
+  assert.equal(moved.refresh, "120 Hz")
+  assert.equal(profileIssue(saved, first), "")
 })

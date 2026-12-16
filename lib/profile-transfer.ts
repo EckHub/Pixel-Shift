@@ -17,11 +17,17 @@ function hasStrings(value: unknown, keys: string[]): value is Record<string, unk
 }
 
 // Only accept the prototype's data format, with local covers or uploaded JPEGs.
-export async function importProfiles(file: File, ratios: string[]) {
+export async function importProfiles(file: File) {
   if (file.size > 10 * 1024 * 1024) throw new Error("Dosya çok büyük")
   const data = JSON.parse(await file.text())
-  const isProfile = (p: unknown) => hasStrings(p, ["monitor", "ratio", "resolution", "refresh"])
-    && (ratios.includes(String(p.ratio)) || /^\d+:\d+$/.test(String(p.ratio)))
+  const isProfile = (p: unknown) => {
+    if (!hasStrings(p, ["monitor", "ratio", "resolution", "refresh"])) return false
+    if (p.rate !== undefined) {
+      const rate = p.rate as { numerator?: number; denominator?: number }
+      if (![rate?.numerator, rate?.denominator].every(n => n && Number.isSafeInteger(n) && n > 0)) return false
+    }
+    return /^\d+:\d+$/.test(String(p.ratio)) || (!p.ratio && !p.resolution && !p.refresh)
+  }
   const isGame = (g: unknown) => hasStrings(g, ["id", "title", "publisher", "image", "color", "exe"])
     && /^(?:\/covers\/[\w-]+\.png|data:image\/jpeg;base64,[A-Za-z0-9+/]+=*)$/.test(String(g.image))
     && isProfile(g.launch) && typeof g.installed === "boolean"

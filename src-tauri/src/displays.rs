@@ -1,6 +1,8 @@
 use windows::Win32::Devices::Display::*;
 use windows::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, ERROR_SUCCESS};
 
+mod modes;
+
 #[derive(serde::Serialize)]
 pub struct Monitor {
     id: String,
@@ -9,6 +11,8 @@ pub struct Monitor {
     resolution: String,
     refresh: String,
     primary: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    modes: Vec<modes::Mode>,
 }
 
 fn text(buffer: &[u16]) -> String {
@@ -65,6 +69,7 @@ fn model_name(id: &str, friendly: &str) -> String {
 fn read_path(
     path: &DISPLAYCONFIG_PATH_INFO,
     modes: &[DISPLAYCONFIG_MODE_INFO],
+    catalog: Option<&modes::Catalog>,
 ) -> Result<Monitor, String> {
     let source = path.sourceInfo;
     let target = path.targetInfo;
@@ -74,12 +79,15 @@ fn read_path(
         .filter(|m| m.infoType == DISPLAYCONFIG_MODE_INFO_TYPE_SOURCE)
         .ok_or("Etkin ekran çözünürlüğü okunamadı.")?;
     let mode = unsafe { source_info.Anonymous.sourceMode };
-    let refresh = hz(target.refreshRate).or_else(|| {
-        let info = modes
+    let mut rate = target.refreshRate;
+    if hz(rate).is_none() {
+        if let Some(info) = modes
             .get(unsafe { target.Anonymous.modeInfoIdx } as usize)
-            .filter(|m| m.infoType == DISPLAYCONFIG_MODE_INFO_TYPE_TARGET)?;
-        hz(unsafe { info.Anonymous.targetMode.targetVideoSignalInfo.vSyncFreq })
-    });
+            .filter(|m| m.infoType == DISPLAYCONFIG_MODE_INFO_TYPE_TARGET)
+        {
+            rate = unsafe { info.Anonymous.targetMode.targetVideoSignalInfo.vSyncFreq };
+        }
+    }
 
     let mut device = DISPLAYCONFIG_TARGET_DEVICE_NAME {
         header: DISPLAYCONFIG_DEVICE_INFO_HEADER {
@@ -109,13 +117,20 @@ fn read_path(
         name: String::new(),
         model,
         resolution: format!("{} × {}", mode.width, mode.height),
-        refresh: refresh.unwrap_or_else(|| "Bilinmiyor".to_owned()),
+        refresh: hz(rate).unwrap_or_else(|| "Bilinmiyor".to_owned()),
         primary: mode.position.x == 0 && mode.position.y == 0,
+        modes: catalog
+            .map(|c| c.for_source(source, mode, rate))
+            .unwrap_or_default(),
     })
 }
 
 #[tauri::command]
-pub fn read_monitors() -> Result<Vec<Monitor>, String> {
+pub async fn read_monitors(catalog: Option<bool>) -> Result<Vec<Monitor>, String> {
+    snapshot(catalog.unwrap_or(true))
+}
+
+fn snapshot(include_modes: bool) -> Result<Vec<Monitor>, String> {
     let flags = QDC_ONLY_ACTIVE_PATHS;
     for _ in 0..3 {
         let (mut count, mut mode_count) = (0, 0);
@@ -146,10 +161,11 @@ pub fn read_monitors() -> Result<Vec<Monitor>, String> {
             return Err(format!("Etkin ekranlar okunamadı ({}).", status.0));
         }
         modes.truncate(mode_count as usize);
+        let catalog = include_modes.then(modes::Catalog::new);
         let mut monitors: Vec<_> = paths
             .iter()
             .take(count as usize)
-            .map(|path| read_path(path, &modes))
+            .map(|path| read_path(path, &modes, catalog.as_ref()))
             .collect::<Result<_, _>>()?;
         monitors.sort_by_key(|m| !m.primary);
         for (index, monitor) in monitors.iter_mut().enumerate() {
@@ -189,13 +205,27 @@ mod tests {
     #[test]
     #[ignore = "requires an interactive Windows desktop"]
     fn live_snapshot() {
-        let screens = read_monitors().unwrap();
+        let screens = snapshot(true).unwrap();
         assert!(!screens.is_empty());
         let mut ids = std::collections::HashSet::new();
         for m in &screens {
             assert!(!m.id.is_empty() && ids.insert(&m.id));
             assert!(!m.model.is_empty());
-            println!("{} {} {} {}", m.name, m.model, m.resolution, m.refresh);
+            let sizes: std::collections::BTreeSet<_> = m
+                .modes
+                .iter()
+                .map(|mode| (mode.width, mode.height))
+                .collect();
+            assert!(!sizes.is_empty());
+            println!(
+                "{} {} {} {} · {} modes · {:?}",
+                m.name,
+                m.model,
+                m.resolution,
+                m.refresh,
+                m.modes.len(),
+                sizes
+            );
         }
     }
 }
