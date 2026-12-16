@@ -2,11 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Image from "next/image"
+import { GameGuide } from "./game-guide"
+import { LibraryPicker } from "./library-picker"
+import { FlameFrame } from "./flame-frame"
+import { getVersion } from "@tauri-apps/api/app"
+import { appearance, emptyProfile, leader, mergeEntries, pathKey, restoreGame, themes, type Entry, type Game, type Palette } from "@/lib/library"
 import { invoke, isTauri } from "@tauri-apps/api/core"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { downloadProfiles, importProfiles, storageKey } from "@/lib/profile-transfer"
 import {
-  Activity, ArrowDownUp, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown,
+  Activity, ArrowDownUp, BookOpen, Info, TriangleAlert, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown,
   CircleHelp, Clock3, FolderPlus, Gamepad2, HardDrive, Headphones, History,
   ImagePlus, ListFilter, Monitor, MoreHorizontal, Play, Plus, Power, RefreshCw,
   Search, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Square, Star, Trash2, X
@@ -17,21 +22,12 @@ import {
   rateKey, rateLabel, rememberScreens, resolveLegacyId, selectMode, type MonitorItem, type Profile
 } from "@/lib/monitors"
 
-type Game = { id: string; title: string; publisher: string; image: string; color: string; launch: Profile; exe: string; installed: boolean; favorite: boolean; playTimeMinutes: number }
-type ActivityItem = { title: string; detail: string; time: string }
-
-const emptyProfile: Profile = { monitor: "", ratio: "", resolution: "", refresh: "" }
-const initialGames: Game[] = [
-  { id: "cs2", title: "Counter-Strike 2", publisher: "Valve", image: "/covers/cs2.png", color: "#a48e69", launch: emptyProfile, exe: ".../Steam/steamapps/common/Counter-Strike Global Offensive/game/bin/win64/cs2.exe", installed: true, favorite: false, playTimeMinutes: 1480 },
-  { id: "pubg", title: "PUBG: BATTLEGROUNDS", publisher: "KRAFTON, Inc.", image: "/covers/pubg.png", color: "#918b69", launch: emptyProfile, exe: ".../Steam/steamapps/common/PUBG/TslGame/Binaries/Win64/TslGame.exe", installed: true, favorite: false, playTimeMinutes: 960 },
-  { id: "valorant", title: "VALORANT", publisher: "Riot Games", image: "/covers/valorant.png", color: "#a05e4f", launch: emptyProfile, exe: ".../Riot Games/VALORANT/live/VALORANT.exe", installed: true, favorite: false, playTimeMinutes: 540 },
-  { id: "apex", title: "Apex Legends", publisher: "Electronic Arts", image: "/covers/apex.png", color: "#96715e", launch: emptyProfile, exe: ".../Steam/steamapps/common/Apex Legends/r5apex.exe", installed: true, favorite: false, playTimeMinutes: 0 }
-]
-const starterActivity: ActivityItem[] = [
-  { title: "PIXEL SHIFT başlatıldı", detail: "Oturum açılışında çalıştırma kapalı", time: "Bugün, 14:29" }
-]
-const timeNow = () => new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit" }).format(new Date())
-const formatPlayTime = (minutes: number) => {
+type ActivityItem = { title: string; detail: string; time: string; error?: boolean }
+const starterActivity: ActivityItem[] = []
+const labels: Record<string,string> = { library:"Oyun kütüphanesi", monitors:"Monitör yönetimi", activity:"Etkinlik geçmişi", guide:"Oyun Rehberi", settings:"Uygulama ayarları", about:"Hakkında" }
+const formatPlayTime = (seconds: number) => {
+  const minutes = Math.floor(seconds / 60)
+  if (seconds > 0 && !minutes) return `${seconds} sn`
   if (minutes === 0) return "Henüz oynanmadı"
   const hours = Math.floor(minutes / 60)
   const remainder = minutes % 60
@@ -39,7 +35,7 @@ const formatPlayTime = (minutes: number) => {
 }
 
 export default function ElarManager() {
-  const [games, setGames] = useState<Game[]>(initialGames)
+  const [games, setGames] = useState<Game[]>([])
   const [monitors, setMonitors] = useState<MonitorItem[]>([])
   const [known, setKnown] = useState<MonitorItem[]>([])
   const [monitorError, setMonitorError] = useState("")
@@ -54,30 +50,51 @@ export default function ElarManager() {
   const [desktopProfile, setDesktopProfile] = useState<Profile | null>(null)
   const [setupDone, setSetupDone] = useState(false)
   const [setupStep, setSetupStep] = useState(0)
-  const [setupMode, setSetupMode] = useState<"scan" | "manual">("scan")
-  const [scanFinished, setScanFinished] = useState(false)
   const [editing, setEditing] = useState<Game | null>(null)
   const [draft, setDraft] = useState<Game | null>(null)
   const [running, setRunning] = useState<string | null>(null)
-  const [sessionStartedAt, setSessionStartedAt] = useState<number | null>(null)
   const [currentDisplay, setCurrentDisplay] = useState<Profile>(emptyProfile)
   const [manualChanged, setManualChanged] = useState(false)
   const [manualDraft, setManualDraft] = useState<Profile | null>(null)
   const [showAdd, setShowAdd] = useState(false)
   const [showDelete, setShowDelete] = useState(false)
-  const [selectedNewGame, setSelectedNewGame] = useState("")
+  const [version, setVersion] = useState("")
+  const [icons, setIcons] = useState<Record<string, string>>({})
+  const [style, setStyle] = useState(appearance())
+  const [notifications, setNotifications] = useState(false)
+  const [afterLaunch, setAfterLaunch] = useState(false)
+  const [startupBusy, setStartupBusy] = useState(true)
+  const [fileRevision, setFileRevision] = useState(0)
   const [autoStart, setAutoStart] = useState(false)
-  const [tray, setTray] = useState(true)
+  const [tray, setTray] = useState(false)
   const [notice, setNotice] = useState("")
   const [storage, setStorage] = useState<"loading" | "empty" | "ready" | "unreadable">("loading")
   const hydrated = storage !== "loading"
 
+  const appendActivity = useCallback((title: string, detail: string, error = false) => {
+    const time = new Date().toLocaleString("tr-TR", { dateStyle:"short", timeStyle:"short" })
+    setActivity(prev => [{ title, detail, time, error }, ...prev].slice(0, 150))
+  }, [])
+  const failure = useCallback((message: string) => {
+    setNotice(message); appendActivity("İşlem tamamlanamadı", message, true)
+  }, [appendActivity])
+  const inform = (message: string) => {
+    setNotice(message)
+    if (isTauri() && notifications) void invoke("notify", { message }).catch(e => failure(String(e)))
+  }
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(""), 4600)
+    return () => clearTimeout(timer)
+  }, [notice])
+
   const controlWindow = async (action: "minimize" | "toggleMaximize" | "close") => {
     if (!isTauri()) return
     try {
-      await getCurrentWindow()[action]()
+      if (action === "minimize") await invoke("minimize")
+      else await getCurrentWindow()[action]()
     } catch {
-      setNotice("Pencere işlemi gerçekleştirilemedi.")
+      failure("Pencere işlemi gerçekleştirilemedi.")
     }
   }
 
@@ -86,18 +103,18 @@ export default function ElarManager() {
       const saved = localStorage.getItem(storageKey)
       if (saved !== null) {
         const parsed = JSON.parse(saved)
-        const restoredGames = parsed.games ?? initialGames
+        const restoredGames = parsed.games ?? []
         const restoredMonitors: MonitorItem[] = parsed.monitors ?? []
         const savedMonitorId = parsed.selectedMonitor ?? restoredMonitors.find(monitor => monitor.primary)?.id ?? ""
-        setGames(restoredGames.map((game: Partial<Game>) => {
-          const legacy = initialGames.find(item => item.id === game.id)
-          return { ...legacy, ...game, image: game.image || "/covers/game-default.png", favorite: Boolean(game.favorite), playTimeMinutes: Number.isFinite(game.playTimeMinutes) ? game.playTimeMinutes! : legacy?.playTimeMinutes ?? 0 } as Game
-        }))
+        setGames(restoredGames.map(restoreGame))
         setKnown(restoredMonitors)
         setSelectedMonitor(savedMonitorId)
         setDesktopProfile(parsed.desktopProfile ?? null)
         setActivity(parsed.activity ?? starterActivity); setSetupDone(parsed.setupDone ?? false)
-        setAutoStart(parsed.autoStart ?? false); setTray(parsed.tray ?? true)
+        setTray(parsed.tray ?? false)
+        setStyle(appearance(parsed.appearance))
+        setNotifications(parsed.notifications === true)
+        setAfterLaunch(parsed.afterLaunch === true)
       }
       setStorage(saved === null ? "empty" : "ready")
     } catch {
@@ -110,28 +127,60 @@ export default function ElarManager() {
     // Keep a fresh installation empty until the user makes a choice.
     if (storage === "empty" && !setupDone && activity === starterActivity) return
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ games, monitors: known, selectedMonitor, desktopProfile, currentDisplay: desktopProfile, activity, setupDone, autoStart, tray }))
+      localStorage.setItem(storageKey, JSON.stringify({ games, monitors: known, selectedMonitor, desktopProfile, currentDisplay: desktopProfile, activity, setupDone, autoStart, tray, notifications, afterLaunch, appearance: style }))
       if (storage === "empty") setStorage("ready")
     } catch {
       setNotice("Değişiklikler kaydedilemedi. Depolama alanını kontrol edin.")
     }
-  }, [games, known, selectedMonitor, desktopProfile, activity, setupDone, autoStart, tray, storage])
+  }, [games, known, selectedMonitor, desktopProfile, activity, setupDone, autoStart, tray, notifications, afterLaunch, style, storage])
 
+  useEffect(() => {
+    if (!hydrated || !isTauri()) return
+    invoke("preferences", { tray, notifications, afterLaunch }).catch(() => failure("Windows tercihleri uygulanamadı."))
+  }, [hydrated, tray, notifications, afterLaunch, failure])
+  useEffect(() => {
+    if (!isTauri()) return
+    getVersion().then(setVersion).catch(() => failure("Sürüm bilgisi okunamadı."))
+    invoke<boolean>("startup").then(setAutoStart).catch(e => failure(String(e))).finally(() => setStartupBusy(false))
+  }, [failure])
+  const toggleStartup = async () => {
+    setStartupBusy(true)
+    try {
+      const next = await invoke<boolean>("startup", { enabled: !autoStart })
+      setAutoStart(next)
+      appendActivity("Windows başlangıcı", next ? "Açıldı" : "Kapatıldı")
+    } catch (e) { failure(String(e)) } finally { setStartupBusy(false) }
+  }
+
+  const paths = JSON.stringify(games.map(g => g.exe))
+  useEffect(() => {
+    if (!isTauri() || paths === "[]") return
+    let alive = true
+    const files: string[] = JSON.parse(paths)
+    invoke<[boolean,string | null][]>("inspect_files", { paths: files }).then(values => {
+      if (!alive) return
+      const images: Record<string,string> = {}
+      const found = new Set<string>()
+      values.forEach(([exists,icon],i) => {
+        if (exists) found.add(files[i])
+        if (icon) images[files[i]] = icon
+      })
+      setIcons(images)
+      setGames(prev => prev.map(g => ({ ...g, installed: found.has(g.exe) })))
+    }).catch(() => { if (alive) failure("Oyun dosyaları kontrol edilemedi.") })
+    return () => { alive = false }
+  }, [paths, fileRevision, failure])
+  const artwork = (game: Game) => game.image.startsWith("data:") ? game.image : icons[game.exe] || game.image
+  const iconOnly = (game: Game) => artwork(game).startsWith("data:image/png")
   const visibleGames = useMemo(() => {
     const filtered = games.filter(g => g.title.toLocaleLowerCase("tr").includes(query.toLocaleLowerCase("tr")))
     return [...filtered].sort((a, b) => {
       if (sort === "Favoriler önce") return Number(b.favorite) - Number(a.favorite) || a.title.localeCompare(b.title)
-      if (sort === "En çok oynanan") return b.playTimeMinutes - a.playTimeMinutes || a.title.localeCompare(b.title)
+      if (sort === "En çok oynanan") return b.playedSeconds - a.playedSeconds || a.title.localeCompare(b.title)
       return sort === "Adı: Z–A" ? b.title.localeCompare(a.title) : a.title.localeCompare(b.title)
     })
   }, [games, query, sort])
-  const mostPlayedGameId = games.reduce<Game | null>((top, game) => game.playTimeMinutes > (top?.playTimeMinutes ?? 0) ? game : top, null)?.id ?? null
-  const flameEdges = [
-    { edge: "flame-top", count: 18 },
-    { edge: "flame-bottom", count: 18 },
-    { edge: "flame-left", count: 10 },
-    { edge: "flame-right", count: 10 },
-  ]
+  const mostPlayedGameId = leader(games)
   const refreshMonitors = useCallback(async (manual = false, poll = false) => {
     if (!isTauri()) {
       setMonitorError("Ekran modları yalnızca Windows uygulamasında okunabilir.")
@@ -157,12 +206,12 @@ export default function ElarManager() {
       setMonitors(previous => previous.map(({ modes, ...screen }) => screen))
       const message = typeof error === "string" ? error : "Windows ekranları okunamadı."
       setMonitorError(message)
-      if (manual) setNotice(message)
+      if (manual) failure(message)
     } finally {
       pendingRead.current = false
       setReading(false)
     }
-  }, [])
+  }, [failure])
 
   useEffect(() => {
     if (!hydrated) return
@@ -205,7 +254,6 @@ export default function ElarManager() {
   const desktopSummary = desktopProfile
     ? `${desktopMonitor ? desktopMonitor.name + " · " + desktopMonitor.model : missing(desktopProfile.monitor)} · ${desktopProfile.resolution} · ${desktopProfile.refresh}${desktopIssue && desktopMonitor ? " · " + desktopIssue : ""}`
     : "Ayarlar’da bir masaüstü profili seçin."
-  const appendActivity = (title: string, detail: string) => setActivity(prev => [{ title, detail, time: `Bugün, ${timeNow()}` }, ...prev].slice(0, 12))
   const chooseDefaultMonitor = (monitor: MonitorItem) => {
     setSelectedMonitor(monitor.id)
     appendActivity("Varsayılan oyun ekranı değiştirildi", `${monitor.model} · ${monitor.resolution}, ${monitor.refresh}`)
@@ -226,9 +274,12 @@ export default function ElarManager() {
     </div>
   )
   const openEditor = (game: Game) => { setEditing(game); setDraft(JSON.parse(JSON.stringify(game))) }
-  const toggleFavorite = (gameId: string) => setGames(prev => prev.map(game => game.id === gameId ? { ...game, favorite: !game.favorite } : game))
+  const toggleFavorite = (game: Game) => {
+    setGames(prev => prev.map(g => g.id === game.id ? { ...g, favorite: !g.favorite } : g))
+    appendActivity(game.favorite ? "Favorilerden çıkarıldı" : "Favorilere eklendi", game.title)
+  }
   const updateCover = async (file: File) => {
-    if (!file.type.startsWith("image/") || file.size > 12 * 1024 * 1024) { setNotice("12 MB boyutuna kadar bir görsel dosyası seçin."); return }
+    if (!file.type.startsWith("image/") || file.size > 12 * 1024 * 1024) { failure("12 MB boyutuna kadar bir görsel dosyası seçin."); return }
     const imageUrl = URL.createObjectURL(file)
     try {
       const image = new window.Image()
@@ -246,38 +297,35 @@ export default function ElarManager() {
       setDraft(current => current ? { ...current, image: imageData } : current)
       setNotice("Oyun kapağı güncellendi. Kaydetmek için profili kaydedin.")
     } catch {
-      setNotice("Kapak görseli yüklenemedi. Başka bir görsel deneyin.")
+      failure("Kapak görseli yüklenemedi. Başka bir görsel deneyin.")
     } finally {
       URL.revokeObjectURL(imageUrl)
     }
   }
   const launchGame = (game: Game) => {
-    if (!game.installed) { setNotice("Oyun dosyası bulunamadı. Profil ayarlarından dosya yolunu kontrol edin."); return }
     const target = lookup(game.launch.monitor)
-    if (!target) { setNotice(missing(game.launch.monitor) + ". Profildeki hedefi kontrol edin."); return }
+    if (!target) { failure(missing(game.launch.monitor) + ". Profildeki hedefi kontrol edin."); return }
     const issue = profileIssue(game.launch, target)
-    if (issue) { setNotice(issue + " Oyun profilini düzenleyin."); return }
-    setCurrentDisplay({ ...game.launch, monitor: target.id }); setManualChanged(false); setSessionStartedAt(Date.now()); setRunning(game.id)
-    appendActivity("Oyun başlatıldı", `${game.title} · ${game.launch.resolution}, ${game.launch.refresh}`)
+    if (issue) { failure(issue + " Oyun profilini düzenleyin."); return }
+    setCurrentDisplay({ ...game.launch, monitor: target.id }); setManualChanged(false); setRunning(game.id)
+    appendActivity("Profil simülasyonu başladı", `${game.title} · ${game.launch.resolution}, ${game.launch.refresh}`)
   }
   const closeGame = () => {
     const game = games.find(g => g.id === running)
     if (!game) return
-    const sessionMinutes = Math.max(1, Math.floor((Date.now() - (sessionStartedAt ?? Date.now())) / 60000))
-    setGames(prev => prev.map(item => item.id === game.id ? { ...item, playTimeMinutes: item.playTimeMinutes + sessionMinutes } : item))
     if (desktopProfile && !desktopIssue) setCurrentDisplay(desktopProfile)
-    setRunning(null); setSessionStartedAt(null); setManualChanged(false)
-    appendActivity("Simülasyon sona erdi", `${game.title} · ${formatPlayTime(sessionMinutes)} · ${desktopSummary}`)
-    setNotice(desktopMonitor && !desktopIssue ? "Oyun kapandı. Genel masaüstü profili simüle edildi." : desktopSummary)
+    setRunning(null); setManualChanged(false)
+    appendActivity("Simülasyon sona erdi", `${game.title} · ${desktopSummary}`)
+    setNotice(desktopMonitor && !desktopIssue ? "Simülasyon bitti. Genel masaüstü profili simüle edildi." : desktopSummary)
   }
   const saveDraft = () => {
     if (!draft) return
     const mode = matchingMode(draft.launch, lookup(draft.launch.monitor))
-    if (!mode) { setNotice(draftIssue || "Geçerli bir ekran modu seçin."); return }
+    if (!mode) { failure(draftIssue || "Geçerli bir ekran modu seçin."); return }
     const launch = fromMode(draft.launch.monitor, mode)
     setGames(prev => prev.map(g => g.id === draft.id ? { ...draft, launch } : g))
     appendActivity("Profil kaydedildi", `${draft.title} · ${draft.launch.resolution}, ${draft.launch.refresh}`)
-    setEditing(null); setDraft(null); setNotice("Profil değişiklikleri kaydedildi.")
+    setEditing(null); setDraft(null); inform("Profil değişiklikleri kaydedildi.")
   }
   const removeGame = () => {
     if (!editing) return
@@ -286,20 +334,41 @@ export default function ElarManager() {
   }
   const completeSetup = () => {
     setSetupDone(true); appendActivity("İlk kurulum tamamlandı", lookup(selectedMonitor)?.model ?? missing(selectedMonitor))
-    if (setupMode === "scan") { setScanFinished(true); setNotice("Tarama tamamlandı. 4 oyun kütüphanenize eklendi.") }
   }
-  const addGame = () => {
-    const game = initialGames.find(g => g.id === selectedNewGame)
-    if (!game) { setNotice("Eklemek için listeden bir oyun seçin."); return }
-    if (games.some(g => g.id === game.id)) { setNotice("Bu oyun zaten kütüphanenizde."); return }
-    setGames(prev => [...prev, game]); appendActivity("Oyun eklendi", game.title); setShowAdd(false); setSelectedNewGame(""); setNotice(`${game.title} kütüphaneye eklendi.`)
+  const addGames = (entries: Entry[]) => {
+    const screen = lookup("")
+    const launch = screen && setupDone ? profileForMonitor(screen) : emptyProfile
+    setGames(previous => mergeEntries(previous, entries, launch))
+    setFileRevision(v => v+1)
+    setShowAdd(false); setQuery("")
+    const detail = entries.length === 1 ? entries[0].title : `${entries.length} kayıt işlendi`
+    appendActivity("Oyun kütüphanesi güncellendi", detail)
+    inform("Kütüphane güncellendi · " + detail)
   }
+  const relocate = async () => {
+    if (!draft || !isTauri()) return
+    try {
+      const item = await invoke<Entry | null>("pick_game")
+      if (!item) return
+      if (games.some(g => g.id !== draft.id && (pathKey(g.exe) === pathKey(item.exe) || (item.source && item.source === g.source)))) {
+        failure("Bu dosya başka bir oyuna bağlı."); return
+      }
+      const file = { exe:item.exe, installed:true, source:item.source || draft.source, build:item.build, image:item.icon || "/covers/game-default.png" }
+      setDraft(prev => prev && prev.id === draft.id ? { ...prev, ...file, image:prev.image.startsWith("data:image/jpeg") ? prev.image : file.image } : prev)
+      setGames(prev => prev.map(g => g.id === draft.id ? { ...g, ...file, image:g.image.startsWith("data:image/jpeg") ? g.image : file.image } : g))
+      appendActivity("Dosya konumu güncellendi", draft.title)
+      setNotice("Yeni dosya konumu kaydedildi.")
+    } catch (e) { failure(String(e)) }
+  }
+  const toggle = (label: string, hint: string, on: boolean, change: () => void, disabled = false) =>
+    <div className="setting-row"><div><strong>{label}</strong><span>{hint}</span></div>
+      <button role="switch" aria-checked={on} className={`switch ${on ? "on" : ""}`} onClick={change} disabled={disabled || !isTauri()} aria-label={label}><span/></button></div>
 
   return (
-    <main className="app-shell">
+    <main className="app-shell" style={{ "--background": style.colors.background, "--panel": style.colors.panel, "--amber": style.colors.accent } as React.CSSProperties}>
       <header className="titlebar" data-tauri-drag-region="deep">
         <div className="brand"><div className="brand-mark"><span /><span /><span /></div><span className="brand-name">pixel shift</span><span className="brand-divider" /><span className="brand-product">OYUN PROFİL YÖNETİCİSİ</span></div>
-        <div className="window-caption">ELAR <span>·</span> v0.1.0</div>
+        <div className="window-caption">ELAR <span>·</span> {version && `v${version}`}</div>
         <div className="window-controls" aria-label="Pencere denetimleri" data-tauri-drag-region="false">
           <button aria-label="Küçült" onClick={() => controlWindow("minimize")}>−</button>
           <button aria-label="Büyüt veya geri yükle" onClick={() => controlWindow("toggleMaximize")}>□</button>
@@ -313,31 +382,49 @@ export default function ElarManager() {
             <button className={`rail-button ${activeView === "library" ? "active" : ""}`} onClick={() => setActiveView("library")} title="Oyunlar"><Gamepad2 /><span>Oyunlar</span></button>
             <button className={`rail-button ${activeView === "monitors" ? "active" : ""}`} onClick={() => setActiveView("monitors")} title="Monitörler"><Monitor /><span>Monitörler</span></button>
             <button className={`rail-button ${activeView === "activity" ? "active" : ""}`} onClick={() => setActiveView("activity")} title="Etkinlik"><History /><span>Etkinlik</span></button>
+            <button className={`rail-button ${activeView === "guide" ? "active" : ""}`} onClick={() => setActiveView("guide")} title="Oyun Rehberi"><BookOpen/><span>Rehber</span></button>
           </div>
-          <div className="rail-bottom"><button className={`rail-button ${activeView === "settings" ? "active" : ""}`} onClick={() => setActiveView("settings")} title="Ayarlar"><Settings2 /><span>Ayarlar</span></button><div className="rail-version">PIXEL SHIFT <span>01</span></div></div>
+          <div className="rail-bottom">
+            <button className={`rail-button ${activeView === "about" ? "active" : ""}`} onClick={() => setActiveView("about")} title="Hakkında"><Info/><span>Hakkında</span></button>
+            <button className={`rail-button ${activeView === "settings" ? "active" : ""}`} onClick={() => setActiveView("settings")} title="Ayarlar"><Settings2 /><span>Ayarlar</span></button><div className="rail-version">PIXEL SHIFT <span>01</span></div></div>
         </nav>
 
         <section className="workspace">
-          <div className="topline"><div className="breadcrumbs"><span>PIXEL SHIFT</span><span className="crumb-slash">/</span><strong>{activeView === "library" ? "OYUN KÜTÜPHANESİ" : activeView === "monitors" ? "MONİTÖR YÖNETİMİ" : activeView === "activity" ? "ETKİNLİK GEÇMİŞİ" : "UYGULAMA AYARLARI"}</strong></div><div className="top-actions"><span className="status-dot" />{running ? "Oyun oturumu etkin" : "Sistem hazır"}<button className="help-button" title="Yardım" onClick={() => setNotice("PIXEL SHIFT, oyun başlarken ekran profilini simüle eder; oyun grafik ayarlarına dokunmaz.")}><CircleHelp /></button></div></div>
+          <div className="topline"><div className="breadcrumbs"><span>PIXEL SHIFT</span><span className="crumb-slash">/</span><strong>{labels[activeView].toLocaleUpperCase("tr")}</strong></div><div className="top-actions"><span className="status-dot" />{running ? "Simülasyon etkin" : "Sistem hazır"}<button className="help-button" title="Yardım" onClick={() => setNotice("PIXEL SHIFT, oyun başlarken ekran profilini simüle eder; oyun grafik ayarlarına dokunmaz.")}><CircleHelp /></button></div></div>
 
           {activeView === "library" && <>
-            <section className="hero-row"><div><div className="eyebrow"><span className="eyebrow-line" />OYUN ALANI <span className="eyebrow-index">01 — 04</span></div><h1>Oyun kütüphanesi</h1><p className="intro">Her oyun için doğru ekran profili. Tek tıkla hazır.</p></div><button className="primary-button add-game-top" onClick={() => setShowAdd(true)}><Plus />Oyun ekle</button></section>
+            <section className="hero-row"><div><div className="eyebrow"><span className="eyebrow-line" />OYUN ALANI <span className="eyebrow-index">01 — 04</span></div><h1>Oyun kütüphanesi</h1><p className="intro">Oyunlarını ekle ve ekran profillerini düzenle.</p></div><button className="primary-button add-game-top" onClick={() => setShowAdd(true)}><Plus />Oyun ekle</button></section>
             <div className="library-toolbar"><div className="library-count"><span className="count-number">{String(games.length).padStart(2, "0")}</span><span>OYUN KAYITLI</span></div><div className="toolbar-controls"><label className="search-box"><Search /><input aria-label="Oyun ara" placeholder="Kütüphanede ara" value={query} onChange={e => setQuery(e.target.value)} /><kbd>⌘ K</kbd></label><label className="sort-select"><ArrowDownUp /><select aria-label="Sıralama" value={sort} onChange={e => setSort(e.target.value)}><option>Adı: A–Z</option><option>Adı: Z–A</option><option>Favoriler önce</option><option>En çok oynanan</option></select><ChevronDown /></label></div></div>
-            {running && <div className="running-banner"><span className="live-pip"/><div><strong>{games.find(g => g.id === running)?.title} çalışıyor</strong><span>Gösterilen profil: {currentDisplay.resolution} · {currentDisplay.refresh}{manualChanged ? " · Oyun içi değişiklik algılandı" : ""}</span></div><button onClick={() => setManualDraft(currentDisplay)}><SlidersHorizontal />Ekranı değiştir</button><button className="close-game" onClick={closeGame}><Power />Oyunu kapat</button></div>}
+            {running && <div className="running-banner"><span className="live-pip"/><div><strong>{games.find(g => g.id === running)?.title} · Simülasyon</strong><span>Gösterilen profil: {currentDisplay.resolution} · {currentDisplay.refresh}{manualChanged ? " · Oyun içi değişiklik algılandı" : ""}</span></div><button onClick={() => setManualDraft(currentDisplay)}><SlidersHorizontal />Ekranı değiştir</button><button className="close-game" onClick={closeGame}><Power />Simülasyonu bitir</button></div>}
             {visibleGames.length > 0 ? <div className="game-grid">{visibleGames.map((game, index) => <article className={`game-card ${running === game.id ? "is-running" : ""}`} key={game.id} style={{ "--game-accent": game.color } as React.CSSProperties} tabIndex={0} aria-label={`${game.title} profil ayarları. Açmak için Enter tuşuna basın.`} onClick={() => openEditor(game)} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); openEditor(game) } }}>
-              {game.id === mostPlayedGameId && game.playTimeMinutes > 0 && <div className="poster-flames" aria-hidden="true">{flameEdges.flatMap(({ edge, count }) => Array.from({ length: count }, (_, flameIndex) => <span className={`poster-flame ${edge}`} key={`${edge}-${flameIndex}`} style={{ "--flame-position": `${(flameIndex / (count - 1)) * 100}%`, "--flame-delay": `${-((flameIndex * 17) % 7) * 0.11}s`, "--flame-scale": 0.82 + ((flameIndex * 13) % 4) * 0.1 } as React.CSSProperties} />))}</div>}
-              <div className="cover-wrap"><Image src={game.image} alt={`${game.title} oyun posteri`} fill sizes="(max-width: 850px) 34vw, (max-width: 1199px) 18vw, 170px" className="cover-image" priority={index < 2} unoptimized={game.image.startsWith("data:")} onError={event => { if (!event.currentTarget.src.includes("game-default.png")) event.currentTarget.src = "/covers/game-default.png" }} /><div className="cover-shade"/><div className="cover-topline"><span className="cover-tag">{game.publisher}</span><div className="cover-controls"><button className={`favorite-toggle ${game.favorite ? "is-favorite" : ""}`} aria-label={game.favorite ? `${game.title} favorilerden çıkar` : `${game.title} favorilere ekle`} aria-pressed={game.favorite} onClick={event => { event.stopPropagation(); toggleFavorite(game.id) }}><Star fill={game.favorite ? "currentColor" : "none"}/></button><button className="card-more" aria-label={`${game.title} profil ayarları`} onClick={event => { event.stopPropagation(); openEditor(game) }}><MoreHorizontal /></button></div></div><div className="cover-title-wrap"><span className="game-index" title={profileIssue(game.launch, lookup(game.launch.monitor))}>
+              {game.id === mostPlayedGameId && <FlameFrame/>}
+              <div className="cover-wrap"><Image src={artwork(game)} alt={`${game.title} oyun posteri`} fill sizes="(max-width: 850px) 34vw, (max-width: 1199px) 18vw, 170px" className={`cover-image ${iconOnly(game) ? "game-icon" : ""}`} priority={index < 2} unoptimized onError={event => { if (!event.currentTarget.src.includes("game-default.png")) event.currentTarget.src = "/covers/game-default.png" }} /><div className="cover-shade"/><div className="cover-topline"><span className="cover-tag" title={game.installed ? game.publisher : "Profil düzenleyicisinden dosya seçin"}>{game.installed ? game.publisher : "Dosya yok"}</span><div className="cover-controls"><button className={`favorite-toggle ${game.favorite ? "is-favorite" : ""}`} aria-label={game.favorite ? `${game.title} favorilerden çıkar` : `${game.title} favorilere ekle`} aria-pressed={game.favorite} onClick={event => { event.stopPropagation(); toggleFavorite(game) }}><Star fill={game.favorite ? "currentColor" : "none"}/></button><button className="card-more" aria-label={`${game.title} profil ayarları`} onClick={event => { event.stopPropagation(); openEditor(game) }}><MoreHorizontal /></button></div></div><div className="cover-title-wrap"><span className="game-index" title={profileIssue(game.launch, lookup(game.launch.monitor))}>
                 {profileIssue(game.launch, lookup(game.launch.monitor)) && <b className="mode-alert">⚠ </b>}
                 {game.launch.resolution || "Profil seçin"} {game.launch.refresh && <i>·</i>} {game.launch.refresh}
-              </span><h2>{game.title}</h2><div className="poster-meta"><span><Clock3/>{formatPlayTime(game.playTimeMinutes)}</span><span>{game.launch.ratio}</span></div><button className="play-button" onClick={event => { event.stopPropagation(); launchGame(game) }} disabled={Boolean(running)}><Play fill="currentColor" />Oyna</button></div>{running === game.id && <span className="game-live-label"><span className="live-pip"/>ÇALIŞIYOR</span>}</div>
-            </article>)}</div> : <div className="empty-state"><Search /><h3>Aramanızla eşleşen oyun yok</h3><p>Farklı bir oyun adı deneyin veya arama metnini temizleyin.</p><button className="secondary-button" onClick={() => setQuery("")}>Aramayı temizle</button></div>}
-            <div className="library-footer"><span><ShieldCheck />Ekran profilleri bu cihazda saklanır</span><span>SON EŞİTLEME <strong>ŞİMDİ</strong></span></div>
+              </span><h2>{game.title}</h2><div className="poster-meta"><span><Clock3/>{formatPlayTime(game.playedSeconds)}</span><span>{game.launch.ratio}</span></div><button className="play-button" onClick={event => { event.stopPropagation(); launchGame(game) }} disabled={Boolean(running)}><Play fill="currentColor" />Simüle et</button></div>{running === game.id && <span className="game-live-label"><span className="live-pip"/>SİMÜLASYON</span>}</div>
+            </article>)}</div> : !games.length ? <div className="empty-state"><Gamepad2/><h3>İlk oyununu ekle</h3>
+              <p>Kurulu oyunları tara veya bilgisayarından bir oyun dosyası seç.</p>
+              <button className="secondary-button" onClick={() => setShowAdd(true)}>Kütüphaneyi oluştur</button>
+            </div> : <div className="empty-state"><Search /><h3>Aramanızla eşleşen oyun yok</h3><p>Farklı bir oyun adı deneyin veya arama metnini temizleyin.</p><button className="secondary-button" onClick={() => setQuery("")}>Aramayı temizle</button></div>}
+            <div className="library-footer"><span><ShieldCheck />Ekran profilleri bu cihazda saklanır</span><span>YEREL KÜTÜPHANE</span></div>
           </>}
 
           {activeView === "monitors" && <MonitorManagement monitors={monitors} selectedMonitor={selectedMonitor} onSelect={chooseDefaultMonitor} onRefresh={() => refreshMonitors(true)} reading={reading}
             status={monitorError || (selectedMonitor && !lookup("") ? missing("") : "")}/>}
 
-          {activeView === "activity" && <section className="subview"><div className="eyebrow"><span className="eyebrow-line"/>SİSTEM KAYDI <span className="eyebrow-index">03</span></div><div className="subview-heading"><div><h1>Etkinlik geçmişi</h1><p className="intro">Profil değişiklikleri ve oyun oturumları.</p></div><span className="history-count">{activity.length} KAYIT</span></div><div className="timeline">{activity.length ? activity.map((item, index) => <article className="timeline-item" key={`${item.time}-${index}`}><div className="timeline-marker">{index === 0 ? <Activity/> : <Check/>}</div><div className="timeline-copy"><strong>{item.title}</strong><span>{item.detail}</span></div><time>{item.time}</time></article>) : <div className="empty-state"><History/><h3>Henüz etkinlik yok</h3><p>Oyun başlatma ve profil değişiklikleriniz burada görünür.</p></div>}</div></section>}
+          {activeView === "activity" && <section className="subview"><div className="eyebrow"><span className="eyebrow-line"/>SİSTEM KAYDI <span className="eyebrow-index">03</span></div><div className="subview-heading"><div><h1>Etkinlik geçmişi</h1><p className="intro">Profil değişiklikleri ve oyun oturumları.</p></div><span className="history-count">{activity.length} KAYIT</span></div><div className="timeline">{activity.length ? activity.map((item, index) => <article className="timeline-item" key={`${item.time}-${index}`}><div className="timeline-marker">{item.error ? <TriangleAlert className="mode-alert"/> : index === 0 ? <Activity/> : <Check/>}</div><div className="timeline-copy"><strong>{item.title}</strong><span>{item.detail}</span></div><time>{item.time}</time></article>) : <div className="empty-state"><History/><h3>Henüz etkinlik yok</h3><p>Oyun başlatma ve profil değişiklikleriniz burada görünür.</p></div>}</div></section>}
+
+          {activeView === "guide" && <GameGuide games={games}/>}
+          {activeView === "about" && <section className="subview">
+            <div className="eyebrow"><span className="eyebrow-line"/>HAKKINDA</div>
+            <h1>Pixel Shift</h1><p className="intro">Windows için oyun profili yöneticisi</p>
+            <div className="guide-card about">
+              <div className="brand"><div className="brand-mark"><span/><span/><span/></div><span className="brand-name">pixel shift</span></div>
+              <p>Geliştirici <strong>ELAR</strong></p><p>Uygulama sürümü <strong>{version || "Okunamadı"}</strong></p>
+              <p>Platform <strong>Windows · Tauri 2 · WebView2</strong></p>
+              <p>Oyunlar, profiller ve etkinlikler yerel olarak saklanır. Simülasyonlar oyun başlatmaz, süreye eklenmez ve Windows ekran modunu değiştirmez.</p>
+            </div>
+          </section>}
 
           {activeView === "settings" && <section className="subview"><div className="eyebrow"><span className="eyebrow-line"/>TERCİHLER <span className="eyebrow-index">04</span></div><div className="subview-heading"><div><h1>Uygulama ayarları</h1><p className="intro">PIXEL SHIFT&apos;ın bu cihazdaki davranışını özelleştirin.</p></div></div><div className="settings-panel">
             <div className="desktop-settings">
@@ -347,7 +434,20 @@ export default function ElarManager() {
                 <ProfileEditorSection profile={desktopProfile} screen={desktopMonitor} update={setDesktopProfile}/>
               </> : <p className="field-warning">Profil oluşturmak için bir monitör bağlayın.</p>}
             </div>
-            <div className="settings-section-title"><span>BAŞLANGIÇ</span><p>Uygulama açılış tercihleri</p></div><div className="setting-row"><div><strong>Windows ile başlat</strong><span>Bilgisayarınız açıldığında PIXEL SHIFT&apos;ı otomatik başlatır.</span></div><button role="switch" aria-checked={autoStart} className={`switch ${autoStart ? "on" : ""}`} onClick={() => setAutoStart(v => !v)} aria-label="Windows ile başlat"><span/></button></div><div className="setting-row"><div><strong>Sistem tepsisine küçült</strong><span>Pencereyi kapatmak yerine bildirim alanında çalışmaya devam eder.</span></div><button role="switch" aria-checked={tray} className={`switch ${tray ? "on" : ""}`} onClick={() => setTray(v => !v)} aria-label="Sistem tepsisine küçült"><span/></button></div><div className="settings-section-title second"><span>OYUN OTURUMU</span><p>Ekran profilinin uygulanma biçimi</p></div><div className="setting-row"><div><strong>Oyun kapanınca masaüstünü geri yükle</strong><span>Oyun oturumu sona erdiğinde kaydettiğiniz masaüstü profilini döndürür.</span></div><span className="always-on"><Check/>Her zaman açık</span></div><div className="setting-row"><div><strong>Manuel ekran değişikliklerini koru</strong><span>Oyun sırasında değiştirdiğiniz ekran profiline PIXEL SHIFT müdahale etmez.</span></div><span className="always-on"><Check/>Her zaman açık</span></div><div className="settings-bottom"><span>PIXEL SHIFT · ELAR <strong>0.1.0</strong></span>
+            <div className="settings-section-title"><span>WINDOWS</span><p>Başlangıç ve bildirim alanı tercihleri</p></div>
+            {toggle("Windows ile başlat", "Bu uygulamayı oturum açıldığında çalıştır.", autoStart, toggleStartup, startupBusy)}
+            {toggle("Sistem tepsisine küçült", "Küçült ve kapat düğmeleri pencereyi gizler. Çıkmak için tepsi menüsünü kullan.", tray, () => setTray(!tray))}
+            {toggle("Windows bildirimleri", "Oyun ekleme ve profil kaydetme bildirimleri.", notifications, () => setNotifications(!notifications))}
+            {toggle("Oyun açılınca tepsiye küçült", "Tercih saklanır. Oyun başlatma henüz etkin değil.", afterLaunch, () => setAfterLaunch(!afterLaunch))}
+            <div className="settings-section-title"><span>GÖRÜNÜM</span><p>Bir temaya dokunarak renklerini geri yükleyebilirsin.</p></div>
+            <div className="personalize">
+              <div className="choices">{(Object.keys(themes) as (keyof typeof themes)[]).map(theme =>
+                <button key={theme} className="secondary-button" aria-pressed={style.theme === theme} onClick={() => setStyle({theme, colors:themes[theme]})}>{theme}</button>)}</div>
+              <div className="swatches">{(Object.keys(style.colors) as (keyof Palette)[]).map(key => <label key={key}>
+                <input type="color" value={style.colors[key]} onChange={event => setStyle({ ...style, colors:{ ...style.colors, [key]:event.target.value } })}/>
+                {{background:"Arka plan", panel:"Paneller", accent:"Vurgu"}[key]}</label>)}</div>
+            </div>
+            <div className="settings-bottom"><span>PIXEL SHIFT · ELAR <strong>{version}</strong></span>
             {!isTauri() && <button onClick={() => {
               try { downloadProfiles() } catch { setNotice("Profiller dışa aktarılamadı.") }
             }}>Profilleri dışa aktar</button>}
@@ -366,10 +466,10 @@ export default function ElarManager() {
             {monitorError && <p className="field-warning">{monitorError}</p>}
             {running && <p className="field-warning">Simülasyon · {currentDisplay.resolution} · {currentDisplay.refresh}</p>}
           </div>
-          {running && <div className="inspector-running"><div className="running-title"><span className="live-pip"/>OYUN OTURUMU</div><strong>{games.find(g => g.id === running)?.title}</strong><button onClick={() => setManualDraft(currentDisplay)}><SlidersHorizontal/>Simüle ekran değiştir</button><button className="inspector-close" onClick={closeGame}><Power/>Oyunu kapat</button>{manualChanged && <p>Manuel değişiklik korunuyor. PIXEL SHIFT müdahale etmeyecek.</p>}</div>}
+          {running && <div className="inspector-running"><div className="running-title"><span className="live-pip"/>PROFİL SİMÜLASYONU</div><strong>{games.find(g => g.id === running)?.title}</strong><button onClick={() => setManualDraft(currentDisplay)}><SlidersHorizontal/>Simüle ekran değiştir</button><button className="inspector-close" onClick={closeGame}><Power/>Simülasyonu bitir</button>{manualChanged && <p>Manuel değişiklik korunuyor. PIXEL SHIFT müdahale etmeyecek.</p>}</div>}
           <div className="inspector-rule"/>
           <div className="quick-settings"><div className="quick-title"><span>BAŞLATMA DAVRANIŞI</span></div><div className="quick-row"><span><Monitor/>Hedef monitör</span><strong>{currentMonitor?.name ?? "—"}</strong></div><div className="quick-row"><span><Power/>Oyun kapanınca</span><strong>{desktopProfile ? desktopProfile.resolution : "—"}</strong></div></div>
-          <section className="recent-activity" aria-label="Son etkinlikler"><div className="recent-activity-heading"><span>SON ETKİNLİKLER</span><button onClick={() => setActiveView("activity")}>Tümünü gör<ArrowRight/></button></div>{activity.length ? activity.slice(0, 3).map((item, index) => <button className="recent-activity-row" key={`${item.time}-${index}`} onClick={() => setActiveView("activity")}><span className="recent-activity-mark">{index === 0 ? <Activity/> : <Check/>}</span><span className="recent-activity-copy"><strong>{item.title}</strong><small>{item.detail}</small><time>{item.time}</time></span></button>) : <div className="recent-activity-empty"><strong>Henüz etkinlik yok</strong><span>Oyun ve profil hareketleri burada görünür.</span></div>}</section>
+          <section className="recent-activity" aria-label="Son etkinlikler"><div className="recent-activity-heading"><span>SON ETKİNLİKLER</span><button onClick={() => setActiveView("activity")}>Tümünü gör<ArrowRight/></button></div>{activity.length ? activity.slice(0, 3).map((item, index) => <button className="recent-activity-row" key={`${item.time}-${index}`} onClick={() => setActiveView("activity")}><span className="recent-activity-mark">{item.error ? <TriangleAlert className="mode-alert"/> : index === 0 ? <Activity/> : <Check/>}</span><span className="recent-activity-copy"><strong>{item.title}</strong><small>{item.detail}</small><time>{item.time}</time></span></button>) : <div className="recent-activity-empty"><strong>Henüz etkinlik yok</strong><span>Oyun ve profil hareketleri burada görünür.</span></div>}</section>
         </aside>
       </div>
 
@@ -397,10 +497,15 @@ export default function ElarManager() {
               }
             }}/>
           </label>}
-          <button className="primary-button" onClick={() => setSetupStep(1)}>Devam et<ArrowRight/></button></div></> : setupStep === 1 ? <><div className="setup-kicker">ADIM 2 / 3 <span>·</span> OYUNLARI EKLE</div><h2 id="setup-title">Oyunlarınızı bulun</h2><p className="setup-description">Steam veya Riot Games kurulumunuzu simüle ederek kütüphanenizi hazırlayın.</p><div className="setup-methods"><button className={`setup-method ${setupMode === "scan" ? "chosen" : ""}`} onClick={() => { setSetupMode("scan"); setScanFinished(false) }}><div className="method-icon"><Search/></div><div><strong>Otomatik tara</strong><span>Yaygın oyun klasörlerini tarayın</span></div><span className="radio-dot">{setupMode === "scan" && <i/>}</span></button><button className={`setup-method ${setupMode === "manual" ? "chosen" : ""}`} onClick={() => setSetupMode("manual")}><div className="method-icon"><FolderPlus/></div><div><strong>Elle oyun ekle</strong><span>Oyun dosyasını kendiniz seçin</span></div><span className="radio-dot">{setupMode === "manual" && <i/>}</span></button></div>{setupMode === "manual" && <div className="tutorial-box"><span className="tutorial-icon"><CircleHelp/></span><div><strong>Oyun dosyasını nasıl bulurum?</strong><ol><li>Steam&apos;de oyuna sağ tıklayın, <b>Yönet → Yerel dosyalara göz at</b> seçin.</li><li>Açılan klasörde <b>.exe</b> uzantılı oyun dosyasını bulun.</li><li>PIXEL SHIFT&apos;da <b>Dosya seç</b> ile dosyayı belirtin.</li></ol><button className="secondary-button" onClick={() => setShowAdd(true)}><FolderPlus/>Dosya seç</button></div></div>}{setupMode === "scan" && scanFinished && <div className="scan-result"><CheckCircle2/><span><strong>4 oyun bulundu</strong><small>Counter-Strike 2, PUBG, VALORANT, Apex Legends</small></span></div>}<div className="setup-footer"><button className="back-button" onClick={() => setSetupStep(0)}><ArrowLeft/>Geri</button><span>2 / 3</span><button className="primary-button" onClick={() => { if (setupMode === "scan") { if (!scanFinished) { setScanFinished(true); setNotice("Tarama tamamlandı. 4 oyun bulundu.") } else setSetupStep(2) } else setSetupStep(2) }}>{setupMode === "scan" && !scanFinished ? "Oyunları tara" : "Devam et"}{setupMode === "scan" && !scanFinished ? <Search/> : <ArrowRight/>}</button></div></> : <><div className="setup-kicker">ADIM 3 / 3 <span>·</span> HAZIRSINIZ</div><div className="setup-complete-mark"><Check/></div><h2 id="setup-title">Oyun alanınız hazır</h2><p className="setup-description">{games.length} oyun ve {lookup("")?.name ?? missing("")}. Her oyuna özel ekran profili şimdi oluşturabilirsiniz.</p><div className="setup-summary"><span><Gamepad2/>Oyun kütüphanesi<strong>{games.length} oyun</strong></span><span><Monitor/>Varsayılan ekran<strong>{monitors.find(m => m.id === selectedMonitor)?.name}</strong></span></div><div className="setup-footer"><button className="back-button" onClick={() => setSetupStep(1)}><ArrowLeft/>Geri</button><span>3 / 3</span><button className="primary-button" onClick={completeSetup}>PIXEL SHIFT&apos;ı kullan<Check/></button></div></>}
+          <button className="primary-button" onClick={() => setSetupStep(1)}>Devam et<ArrowRight/></button></div></> : setupStep === 1 ? <>
+            <div className="setup-kicker">ADIM 2 / 3 · OYUNLAR</div><h2 id="setup-title">Oyunlarını ekle</h2>
+            <p className="setup-description">Kurulu oyunları tara veya EXE ve Windows kısayollarını seç. Bu adımı daha sonra da tamamlayabilirsin.</p>
+            <button className="secondary-button" onClick={() => setShowAdd(true)}><FolderPlus/>Oyun ekle · {games.length} kayıt</button>
+            <div className="setup-footer"><button className="back-button" onClick={() => setSetupStep(0)}><ArrowLeft/>Geri</button><span>2 / 3</span>
+              <button className="primary-button" onClick={() => setSetupStep(2)}>Devam et<ArrowRight/></button></div></> : <><div className="setup-kicker">ADIM 3 / 3 <span>·</span> HAZIRSINIZ</div><div className="setup-complete-mark"><Check/></div><h2 id="setup-title">Oyun alanınız hazır</h2><p className="setup-description">{games.length} oyun ve {lookup("")?.name ?? missing("")}. Her oyuna özel ekran profili şimdi oluşturabilirsiniz.</p><div className="setup-summary"><span><Gamepad2/>Oyun kütüphanesi<strong>{games.length} oyun</strong></span><span><Monitor/>Varsayılan ekran<strong>{monitors.find(m => m.id === selectedMonitor)?.name}</strong></span></div><div className="setup-footer"><button className="back-button" onClick={() => setSetupStep(1)}><ArrowLeft/>Geri</button><span>3 / 3</span><button className="primary-button" onClick={completeSetup}>PIXEL SHIFT&apos;ı kullan<Check/></button></div></>}
       </section></div>}
 
-      {editing && draft && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) { setEditing(null); setDraft(null) } }}><section className="editor-modal" role="dialog" aria-modal="true" aria-labelledby="editor-title"><header className="editor-header"><div className="editor-game-art" style={{ backgroundImage: `url(${draft.image})` }}/><div><span className="eyebrow-small">OYUN PROFİLİ / DÜZENLE</span><h2 id="editor-title">{editing.title}</h2><span className="editor-publisher">{editing.publisher}</span><label className="editor-cover-change"><ImagePlus/><span>Kapağı değiştir</span><input type="file" accept="image/*" aria-label="Yeni oyun kapağı seç" onChange={event => { const file = event.target.files?.[0]; if (file) void updateCover(file); event.target.value = "" }}/></label></div><button className="modal-close" aria-label="Düzenleyiciyi kapat" onClick={() => { setEditing(null); setDraft(null) }}><X/></button></header><div className="editor-scroll">
+      {editing && draft && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) { setEditing(null); setDraft(null) } }}><section className="editor-modal" role="dialog" aria-modal="true" aria-labelledby="editor-title"><header className="editor-header"><div className="editor-game-art" style={{ backgroundImage: `url(${artwork(draft)})` }}/><div><span className="eyebrow-small">OYUN PROFİLİ / DÜZENLE</span><h2 id="editor-title">{editing.title}</h2><span className="editor-publisher">{editing.publisher}</span><label className="editor-cover-change"><ImagePlus/><span>Kapağı değiştir</span><input type="file" accept="image/*" aria-label="Yeni oyun kapağı seç" onChange={event => { const file = event.target.files?.[0]; if (file) void updateCover(file); event.target.value = "" }}/></label></div><button className="modal-close" aria-label="Düzenleyiciyi kapat" onClick={() => { setEditing(null); setDraft(null) }}><X/></button></header><div className="editor-scroll">
         {monitorPicker(draft.launch, launch => setDraft({ ...draft, launch }))}
         <ProfileEditorSection profile={draft.launch} screen={lookup(draft.launch.monitor)}
           update={launch => setDraft({ ...draft, launch })}/>
@@ -409,9 +514,9 @@ export default function ElarManager() {
           <p>{desktopSummary}</p>
           <p>Bu profili Ayarlar’dan değiştirebilirsiniz. Windows ekran ayarları değişmez.</p>
         </div></div>
-        <div className="exe-row"><HardDrive/><span><small>OYUN DOSYASI</small><strong>{draft.exe}</strong></span><button onClick={() => setNotice("Dosya seçici bu prototipte simüle edilmiştir.")}>Değiştir</button></div></div><footer className="editor-footer"><button className="remove-button" onClick={() => setShowDelete(true)}><Trash2/>Oyunu kaldır</button><span className="editor-unsaved">Değişiklikler kaydedilmedi</span><button className="secondary-button" onClick={() => { setEditing(null); setDraft(null) }}>İptal</button><button className="primary-button" onClick={saveDraft} disabled={Boolean(draftIssue)}><Check/>Profili kaydet</button></footer></section></div>}
+        <div className="exe-row"><HardDrive/><span><small>OYUN DOSYASI{!draft.installed && " · BULUNAMADI"}</small><strong title={draft.exe}>{draft.exe}</strong></span><button onClick={relocate}>Değiştir</button></div></div><footer className="editor-footer"><button className="remove-button" onClick={() => setShowDelete(true)}><Trash2/>Oyunu kaldır</button><span className="editor-unsaved">Değişiklikler kaydedilmedi</span><button className="secondary-button" onClick={() => { setEditing(null); setDraft(null) }}>İptal</button><button className="primary-button" onClick={saveDraft} disabled={Boolean(draftIssue)}><Check/>Profili kaydet</button></footer></section></div>}
 
-      {showAdd && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setShowAdd(false) }}><section className="small-modal" role="dialog" aria-modal="true" aria-labelledby="add-title"><div className="small-modal-top"><span className="small-icon"><FolderPlus/></span><button className="modal-close" aria-label="Kapat" onClick={() => setShowAdd(false)}><X/></button></div><h2 id="add-title">Kütüphaneye oyun ekle</h2><p>Listeden eklemek istediğiniz oyunu seçin. Dosya seçimi bu prototipte simüle edilir.</p><label className="field-label" htmlFor="game-select">OYUN</label><select className="modal-select" id="game-select" value={selectedNewGame} onChange={e => setSelectedNewGame(e.target.value)}><option value="">Bir oyun seçin</option>{initialGames.filter(g => !games.some(x => x.id === g.id)).map(g => <option key={g.id} value={g.id}>{g.title}</option>)}</select><button className="file-select-row" onClick={() => setNotice("Dosya seçici açıldı (simülasyon). Oyun dosyası bulundu.")}><HardDrive/><span><strong>Oyun dosyasını seç</strong><small>.exe dosyası · simüle edilmiş</small></span><ArrowRight/></button><div className="small-modal-footer"><button className="secondary-button" onClick={() => setShowAdd(false)}>İptal</button><button className="primary-button" onClick={addGame}><Plus/>Oyunu ekle</button></div></section></div>}
+      {showAdd && <LibraryPicker close={() => setShowAdd(false)} add={addGames} log={appendActivity}/>}
 
       {manualDraft && <div className="modal-backdrop">
         <section className="small-modal" role="dialog" aria-modal="true" aria-labelledby="manual-title">

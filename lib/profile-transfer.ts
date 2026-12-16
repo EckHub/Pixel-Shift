@@ -16,7 +16,7 @@ function hasStrings(value: unknown, keys: string[]): value is Record<string, unk
     typeof (value as Record<string, unknown>)[key] === "string")
 }
 
-// Only accept the prototype's data format, with local covers or uploaded JPEGs.
+// Keep images local: bundled artwork, uploaded JPEGs or extracted PNG icons.
 export async function importProfiles(file: File) {
   if (file.size > 10 * 1024 * 1024) throw new Error("Dosya çok büyük")
   const data = JSON.parse(await file.text())
@@ -29,7 +29,7 @@ export async function importProfiles(file: File) {
     return /^\d+:\d+$/.test(String(p.ratio)) || (!p.ratio && !p.resolution && !p.refresh)
   }
   const isGame = (g: unknown) => hasStrings(g, ["id", "title", "publisher", "image", "color", "exe"])
-    && /^(?:\/covers\/[\w-]+\.png|data:image\/jpeg;base64,[A-Za-z0-9+/]+=*)$/.test(String(g.image))
+    && /^(?:\/covers\/[\w-]+\.png|data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/]+=*)$/.test(String(g.image))
     && isProfile(g.launch) && typeof g.installed === "boolean"
 
   if (!Array.isArray(data?.games) || !data.games.every(isGame)
