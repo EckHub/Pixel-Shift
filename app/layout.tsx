@@ -1,9 +1,7 @@
-import { Geist, Geist_Mono } from 'next/font/google'
+import { GeistSans } from 'geist/font/sans'
+import { GeistMono } from 'geist/font/mono'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
-
-const geist = Geist({ subsets: ['latin'], variable: '--font-geist' })
-const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' })
 
 export const metadata: Metadata = {
   title: 'Pixel Shift — Oyun Profili Yöneticisi',
@@ -27,7 +25,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="tr" className="bg-background">
-      <body className={`${geist.variable} ${geistMono.variable} antialiased`}>
+      <body className={`${GeistSans.variable} ${GeistMono.variable} antialiased`}>
         {children}
       </body>
     </html>

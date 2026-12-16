@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react"
 import Image from "next/image"
+import { isTauri } from "@tauri-apps/api/core"
+import { getCurrentWindow } from "@tauri-apps/api/window"
+import { downloadProfiles, importProfiles, storageKey } from "@/lib/profile-transfer"
 import {
   Activity, ArrowDownUp, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown,
   CircleHelp, Clock3, FolderPlus, Gamepad2, HardDrive, Headphones, History,
@@ -71,12 +74,22 @@ export default function ElarManager() {
   const [autoStart, setAutoStart] = useState(false)
   const [tray, setTray] = useState(true)
   const [notice, setNotice] = useState("")
-  const [hydrated, setHydrated] = useState(false)
+  const [storage, setStorage] = useState<"loading" | "empty" | "ready" | "unreadable">("loading")
+  const hydrated = storage !== "loading"
+
+  const controlWindow = async (action: "minimize" | "toggleMaximize" | "close") => {
+    if (!isTauri()) return
+    try {
+      await getCurrentWindow()[action]()
+    } catch {
+      setNotice("Pencere işlemi gerçekleştirilemedi.")
+    }
+  }
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("elar-prototype-v1")
-      if (saved) {
+      const saved = localStorage.getItem(storageKey)
+      if (saved !== null) {
         const parsed = JSON.parse(saved)
         const restoredGames = parsed.games ?? initialGames
         const restoredMonitors: MonitorItem[] = parsed.monitors ?? defaultMonitors
@@ -94,12 +107,23 @@ export default function ElarManager() {
         setActivity(parsed.activity ?? starterActivity); setSetupDone(parsed.setupDone ?? false)
         setAutoStart(parsed.autoStart ?? false); setTray(parsed.tray ?? true)
       }
-    } catch { /* Ignore invalid prototype state and use defaults. */ }
-    setHydrated(true)
+      setStorage(saved === null ? "empty" : "ready")
+    } catch {
+      setStorage("unreadable")
+      setNotice("Kayıt okunamadı. Mevcut verilerin üzerine yazılmayacak.")
+    }
   }, [])
   useEffect(() => {
-    if (hydrated) localStorage.setItem("elar-prototype-v1", JSON.stringify({ games, monitors, selectedMonitor, desktopProfile, currentDisplay, activity, setupDone, autoStart, tray }))
-  }, [games, monitors, selectedMonitor, desktopProfile, currentDisplay, activity, setupDone, autoStart, tray, hydrated])
+    if (storage === "loading" || storage === "unreadable") return
+    // Keep a fresh installation empty until the user makes a choice.
+    if (storage === "empty" && !setupDone && activity === starterActivity) return
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ games, monitors, selectedMonitor, desktopProfile, currentDisplay, activity, setupDone, autoStart, tray }))
+      if (storage === "empty") setStorage("ready")
+    } catch {
+      setNotice("Değişiklikler kaydedilemedi. Depolama alanını kontrol edin.")
+    }
+  }, [games, monitors, selectedMonitor, desktopProfile, currentDisplay, activity, setupDone, autoStart, tray, storage])
 
   const visibleGames = useMemo(() => {
     const filtered = games.filter(g => g.title.toLocaleLowerCase("tr").includes(query.toLocaleLowerCase("tr")))
@@ -210,10 +234,14 @@ export default function ElarManager() {
 
   return (
     <main className="app-shell">
-      <header className="titlebar">
+      <header className="titlebar" data-tauri-drag-region="deep">
         <div className="brand"><div className="brand-mark"><span /><span /><span /></div><span className="brand-name">pixel shift</span><span className="brand-divider" /><span className="brand-product">OYUN PROFİL YÖNETİCİSİ</span></div>
         <div className="window-caption">ELAR <span>·</span> v0.1.0</div>
-        <div className="window-controls" aria-label="Pencere denetimleri"><button aria-label="Küçült">−</button><button aria-label="Büyüt">□</button><button aria-label="Kapat">×</button></div>
+        <div className="window-controls" aria-label="Pencere denetimleri" data-tauri-drag-region="false">
+          <button aria-label="Küçült" onClick={() => controlWindow("minimize")}>−</button>
+          <button aria-label="Büyüt veya geri yükle" onClick={() => controlWindow("toggleMaximize")}>□</button>
+          <button aria-label="Kapat" onClick={() => controlWindow("close")}>×</button>
+        </div>
       </header>
 
       <div className="app-body">
@@ -244,7 +272,11 @@ export default function ElarManager() {
 
           {activeView === "activity" && <section className="subview"><div className="eyebrow"><span className="eyebrow-line"/>SİSTEM KAYDI <span className="eyebrow-index">03</span></div><div className="subview-heading"><div><h1>Etkinlik geçmişi</h1><p className="intro">Profil değişiklikleri ve oyun oturumları.</p></div><span className="history-count">{activity.length} KAYIT</span></div><div className="timeline">{activity.length ? activity.map((item, index) => <article className="timeline-item" key={`${item.time}-${index}`}><div className="timeline-marker">{index === 0 ? <Activity/> : <Check/>}</div><div className="timeline-copy"><strong>{item.title}</strong><span>{item.detail}</span></div><time>{item.time}</time></article>) : <div className="empty-state"><History/><h3>Henüz etkinlik yok</h3><p>Oyun başlatma ve profil değişiklikleriniz burada görünür.</p></div>}</div></section>}
 
-          {activeView === "settings" && <section className="subview"><div className="eyebrow"><span className="eyebrow-line"/>TERCİHLER <span className="eyebrow-index">04</span></div><div className="subview-heading"><div><h1>Uygulama ayarları</h1><p className="intro">PIXEL SHIFT&apos;ın bu cihazdaki davranışını özelleştirin.</p></div></div><div className="settings-panel"><div className="settings-section-title"><span>BAŞLANGIÇ</span><p>Uygulama açılış tercihleri</p></div><div className="setting-row"><div><strong>Windows ile başlat</strong><span>Bilgisayarınız açıldığında PIXEL SHIFT&apos;ı otomatik başlatır.</span></div><button role="switch" aria-checked={autoStart} className={`switch ${autoStart ? "on" : ""}`} onClick={() => setAutoStart(v => !v)} aria-label="Windows ile başlat"><span/></button></div><div className="setting-row"><div><strong>Sistem tepsisine küçült</strong><span>Pencereyi kapatmak yerine bildirim alanında çalışmaya devam eder.</span></div><button role="switch" aria-checked={tray} className={`switch ${tray ? "on" : ""}`} onClick={() => setTray(v => !v)} aria-label="Sistem tepsisine küçült"><span/></button></div><div className="settings-section-title second"><span>OYUN OTURUMU</span><p>Ekran profilinin uygulanma biçimi</p></div><div className="setting-row"><div><strong>Oyun kapanınca masaüstünü geri yükle</strong><span>Oyun oturumu sona erdiğinde kaydettiğiniz masaüstü profilini döndürür.</span></div><span className="always-on"><Check/>Her zaman açık</span></div><div className="setting-row"><div><strong>Manuel ekran değişikliklerini koru</strong><span>Oyun sırasında değiştirdiğiniz ekran profiline PIXEL SHIFT müdahale etmez.</span></div><span className="always-on"><Check/>Her zaman açık</span></div><div className="settings-bottom"><span>PIXEL SHIFT · ELAR <strong>0.1.0</strong></span><button onClick={() => { localStorage.removeItem("elar-prototype-v1"); setSetupDone(false); setSetupStep(0); setNotice("İlk kurulum sıfırlandı.") }}><RefreshCw/>İlk kurulumu sıfırla</button></div></div></section>}
+          {activeView === "settings" && <section className="subview"><div className="eyebrow"><span className="eyebrow-line"/>TERCİHLER <span className="eyebrow-index">04</span></div><div className="subview-heading"><div><h1>Uygulama ayarları</h1><p className="intro">PIXEL SHIFT&apos;ın bu cihazdaki davranışını özelleştirin.</p></div></div><div className="settings-panel"><div className="settings-section-title"><span>BAŞLANGIÇ</span><p>Uygulama açılış tercihleri</p></div><div className="setting-row"><div><strong>Windows ile başlat</strong><span>Bilgisayarınız açıldığında PIXEL SHIFT&apos;ı otomatik başlatır.</span></div><button role="switch" aria-checked={autoStart} className={`switch ${autoStart ? "on" : ""}`} onClick={() => setAutoStart(v => !v)} aria-label="Windows ile başlat"><span/></button></div><div className="setting-row"><div><strong>Sistem tepsisine küçült</strong><span>Pencereyi kapatmak yerine bildirim alanında çalışmaya devam eder.</span></div><button role="switch" aria-checked={tray} className={`switch ${tray ? "on" : ""}`} onClick={() => setTray(v => !v)} aria-label="Sistem tepsisine küçült"><span/></button></div><div className="settings-section-title second"><span>OYUN OTURUMU</span><p>Ekran profilinin uygulanma biçimi</p></div><div className="setting-row"><div><strong>Oyun kapanınca masaüstünü geri yükle</strong><span>Oyun oturumu sona erdiğinde kaydettiğiniz masaüstü profilini döndürür.</span></div><span className="always-on"><Check/>Her zaman açık</span></div><div className="setting-row"><div><strong>Manuel ekran değişikliklerini koru</strong><span>Oyun sırasında değiştirdiğiniz ekran profiline PIXEL SHIFT müdahale etmez.</span></div><span className="always-on"><Check/>Her zaman açık</span></div><div className="settings-bottom"><span>PIXEL SHIFT · ELAR <strong>0.1.0</strong></span>
+            {!isTauri() && <button onClick={() => {
+              try { downloadProfiles() } catch { setNotice("Profiller dışa aktarılamadı.") }
+            }}>Profilleri dışa aktar</button>}
+            <button onClick={() => { setSetupDone(false); setSetupStep(0); setNotice("İlk kurulum sıfırlandı.") }}><RefreshCw/>İlk kurulumu sıfırla</button></div></div></section>}
         </section>
 
         <aside className="inspector">
@@ -266,7 +298,22 @@ export default function ElarManager() {
       {notice && <div role="status" className="toast"><CheckCircle2/><span>{notice}</span><button aria-label="Bildirimi kapat" onClick={() => setNotice("")}><X/></button></div>}
 
       {setupDone === false && hydrated && <div className="modal-backdrop setup-backdrop"><section className="setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-title"><div className="setup-brand"><div className="brand-mark"><span/><span/><span/></div><span>PIXEL SHIFT <i>İLK KURULUM</i></span><button className="modal-close" aria-label="Pencereyi kapat" onClick={() => setSetupDone(true)}><X/></button></div><div className="setup-progress"><span className={setupStep >= 0 ? "current" : ""}/><span className={setupStep >= 1 ? "current" : ""}/><span className={setupStep >= 2 ? "current" : ""}/></div>
-        {setupStep === 0 ? <><div className="setup-kicker">ADIM 1 / 3 <span>·</span> EKRAN SEÇİMİ</div><h2 id="setup-title">Oyun ekranınızı seçin</h2><p className="setup-description">PIXEL SHIFT oyun profillerini seçtiğiniz monitörde uygular. Bu tercih istediğiniz zaman değiştirilebilir.</p><div className="setup-monitor-list">{monitors.map(m => <button className={`setup-monitor-option ${selectedMonitor === m.id ? "chosen" : ""}`} key={m.id} onClick={() => chooseDefaultMonitor(m)}><div className="setup-monitor-icon"><Monitor/></div><span><strong>{m.name}</strong><small>{m.model} · {m.resolution} · {m.refresh}</small></span><span className="radio-dot">{selectedMonitor === m.id && <i/>}</span></button>)}</div><div className="setup-footer"><span>1 / 3</span><button className="primary-button" onClick={() => setSetupStep(1)}>Devam et<ArrowRight/></button></div></> : setupStep === 1 ? <><div className="setup-kicker">ADIM 2 / 3 <span>·</span> OYUNLARI EKLE</div><h2 id="setup-title">Oyunlarınızı bulun</h2><p className="setup-description">Steam veya Riot Games kurulumunuzu simüle ederek kütüphanenizi hazırlayın.</p><div className="setup-methods"><button className={`setup-method ${setupMode === "scan" ? "chosen" : ""}`} onClick={() => { setSetupMode("scan"); setScanFinished(false) }}><div className="method-icon"><Search/></div><div><strong>Otomatik tara</strong><span>Yaygın oyun klasörlerini tarayın</span></div><span className="radio-dot">{setupMode === "scan" && <i/>}</span></button><button className={`setup-method ${setupMode === "manual" ? "chosen" : ""}`} onClick={() => setSetupMode("manual")}><div className="method-icon"><FolderPlus/></div><div><strong>Elle oyun ekle</strong><span>Oyun dosyasını kendiniz seçin</span></div><span className="radio-dot">{setupMode === "manual" && <i/>}</span></button></div>{setupMode === "manual" && <div className="tutorial-box"><span className="tutorial-icon"><CircleHelp/></span><div><strong>Oyun dosyasını nasıl bulurum?</strong><ol><li>Steam&apos;de oyuna sağ tıklayın, <b>Yönet → Yerel dosyalara göz at</b> seçin.</li><li>Açılan klasörde <b>.exe</b> uzantılı oyun dosyasını bulun.</li><li>PIXEL SHIFT&apos;da <b>Dosya seç</b> ile dosyayı belirtin.</li></ol><button className="secondary-button" onClick={() => setShowAdd(true)}><FolderPlus/>Dosya seç</button></div></div>}{setupMode === "scan" && scanFinished && <div className="scan-result"><CheckCircle2/><span><strong>4 oyun bulundu</strong><small>Counter-Strike 2, PUBG, VALORANT, Apex Legends</small></span></div>}<div className="setup-footer"><button className="back-button" onClick={() => setSetupStep(0)}><ArrowLeft/>Geri</button><span>2 / 3</span><button className="primary-button" onClick={() => { if (setupMode === "scan") { if (!scanFinished) { setScanFinished(true); setNotice("Tarama tamamlandı. 4 oyun bulundu.") } else setSetupStep(2) } else setSetupStep(2) }}>{setupMode === "scan" && !scanFinished ? "Oyunları tara" : "Devam et"}{setupMode === "scan" && !scanFinished ? <Search/> : <ArrowRight/>}</button></div></> : <><div className="setup-kicker">ADIM 3 / 3 <span>·</span> HAZIRSINIZ</div><div className="setup-complete-mark"><Check/></div><h2 id="setup-title">Oyun alanınız hazır</h2><p className="setup-description">{games.length} oyun ve {monitors.find(m => m.id === selectedMonitor)?.name} kullanıma hazır. Her oyuna özel ekran profili şimdi oluşturabilirsiniz.</p><div className="setup-summary"><span><Gamepad2/>Oyun kütüphanesi<strong>{games.length} oyun</strong></span><span><Monitor/>Varsayılan ekran<strong>{monitors.find(m => m.id === selectedMonitor)?.name}</strong></span></div><div className="setup-footer"><button className="back-button" onClick={() => setSetupStep(1)}><ArrowLeft/>Geri</button><span>3 / 3</span><button className="primary-button" onClick={completeSetup}>PIXEL SHIFT&apos;ı kullan<Check/></button></div></>}
+        {setupStep === 0 ? <><div className="setup-kicker">ADIM 1 / 3 <span>·</span> EKRAN SEÇİMİ</div><h2 id="setup-title">Oyun ekranınızı seçin</h2><p className="setup-description">PIXEL SHIFT oyun profillerini seçtiğiniz monitörde uygular. Bu tercih istediğiniz zaman değiştirilebilir.</p><div className="setup-monitor-list">{monitors.map(m => <button className={`setup-monitor-option ${selectedMonitor === m.id ? "chosen" : ""}`} key={m.id} onClick={() => chooseDefaultMonitor(m)}><div className="setup-monitor-icon"><Monitor/></div><span><strong>{m.name}</strong><small>{m.model} · {m.resolution} · {m.refresh}</small></span><span className="radio-dot">{selectedMonitor === m.id && <i/>}</span></button>)}</div><div className="setup-footer"><span>1 / 3</span>
+          {isTauri() && storage === "empty" && <label className="profile-import">
+            Tarayıcı profillerini içe aktar
+            <input type="file" accept=".json,application/json" onChange={async event => {
+              const file = event.target.files?.[0]
+              event.target.value = ""
+              if (!file) return
+              try {
+                await importProfiles(file, Object.keys(ratios))
+                window.location.reload()
+              } catch {
+                setNotice("Profiller aktarılamadı. Dosyayı ve depolama alanını kontrol edin.")
+              }
+            }}/>
+          </label>}
+          <button className="primary-button" onClick={() => setSetupStep(1)}>Devam et<ArrowRight/></button></div></> : setupStep === 1 ? <><div className="setup-kicker">ADIM 2 / 3 <span>·</span> OYUNLARI EKLE</div><h2 id="setup-title">Oyunlarınızı bulun</h2><p className="setup-description">Steam veya Riot Games kurulumunuzu simüle ederek kütüphanenizi hazırlayın.</p><div className="setup-methods"><button className={`setup-method ${setupMode === "scan" ? "chosen" : ""}`} onClick={() => { setSetupMode("scan"); setScanFinished(false) }}><div className="method-icon"><Search/></div><div><strong>Otomatik tara</strong><span>Yaygın oyun klasörlerini tarayın</span></div><span className="radio-dot">{setupMode === "scan" && <i/>}</span></button><button className={`setup-method ${setupMode === "manual" ? "chosen" : ""}`} onClick={() => setSetupMode("manual")}><div className="method-icon"><FolderPlus/></div><div><strong>Elle oyun ekle</strong><span>Oyun dosyasını kendiniz seçin</span></div><span className="radio-dot">{setupMode === "manual" && <i/>}</span></button></div>{setupMode === "manual" && <div className="tutorial-box"><span className="tutorial-icon"><CircleHelp/></span><div><strong>Oyun dosyasını nasıl bulurum?</strong><ol><li>Steam&apos;de oyuna sağ tıklayın, <b>Yönet → Yerel dosyalara göz at</b> seçin.</li><li>Açılan klasörde <b>.exe</b> uzantılı oyun dosyasını bulun.</li><li>PIXEL SHIFT&apos;da <b>Dosya seç</b> ile dosyayı belirtin.</li></ol><button className="secondary-button" onClick={() => setShowAdd(true)}><FolderPlus/>Dosya seç</button></div></div>}{setupMode === "scan" && scanFinished && <div className="scan-result"><CheckCircle2/><span><strong>4 oyun bulundu</strong><small>Counter-Strike 2, PUBG, VALORANT, Apex Legends</small></span></div>}<div className="setup-footer"><button className="back-button" onClick={() => setSetupStep(0)}><ArrowLeft/>Geri</button><span>2 / 3</span><button className="primary-button" onClick={() => { if (setupMode === "scan") { if (!scanFinished) { setScanFinished(true); setNotice("Tarama tamamlandı. 4 oyun bulundu.") } else setSetupStep(2) } else setSetupStep(2) }}>{setupMode === "scan" && !scanFinished ? "Oyunları tara" : "Devam et"}{setupMode === "scan" && !scanFinished ? <Search/> : <ArrowRight/>}</button></div></> : <><div className="setup-kicker">ADIM 3 / 3 <span>·</span> HAZIRSINIZ</div><div className="setup-complete-mark"><Check/></div><h2 id="setup-title">Oyun alanınız hazır</h2><p className="setup-description">{games.length} oyun ve {monitors.find(m => m.id === selectedMonitor)?.name} kullanıma hazır. Her oyuna özel ekran profili şimdi oluşturabilirsiniz.</p><div className="setup-summary"><span><Gamepad2/>Oyun kütüphanesi<strong>{games.length} oyun</strong></span><span><Monitor/>Varsayılan ekran<strong>{monitors.find(m => m.id === selectedMonitor)?.name}</strong></span></div><div className="setup-footer"><button className="back-button" onClick={() => setSetupStep(1)}><ArrowLeft/>Geri</button><span>3 / 3</span><button className="primary-button" onClick={completeSetup}>PIXEL SHIFT&apos;ı kullan<Check/></button></div></>}
       </section></div>}
 
       {editing && draft && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) { setEditing(null); setDraft(null) } }}><section className="editor-modal" role="dialog" aria-modal="true" aria-labelledby="editor-title"><header className="editor-header"><div className="editor-game-art" style={{ backgroundImage: `url(${draft.image})` }}/><div><span className="eyebrow-small">OYUN PROFİLİ / DÜZENLE</span><h2 id="editor-title">{editing.title}</h2><span className="editor-publisher">{editing.publisher}</span><label className="editor-cover-change"><ImagePlus/><span>Kapağı değiştir</span><input type="file" accept="image/*" aria-label="Yeni oyun kapağı seç" onChange={event => { const file = event.target.files?.[0]; if (file) void updateCover(file); event.target.value = "" }}/></label></div><label className="editor-cover-change"><ImagePlus/><span>Kapağı değiştir</span><input type="file" accept="image/*" aria-label="Yeni oyun kapağı seç" onChange={event => { const file = event.target.files?.[0]; if (file) void updateCover(file); event.target.value = "" }}/></label><button className="modal-close" aria-label="Düzenleyiciyi kapat" onClick={() => { setEditing(null); setDraft(null) }}><X/></button></header><div className="editor-scroll"><div className="editor-target"><Monitor/><span>HEDEF MONİTÖR</span><select aria-label="Hedef monitör" value={draft.launch.monitor} onChange={e => { const m = e.target.value; setDraft({ ...draft, launch: { ...draft.launch, monitor: m }, desktop: { ...draft.desktop, monitor: m } }) }}>{monitors.map(m => <option value={m.id} key={m.id}>{m.name} · {m.model}</option>)}</select><ChevronDown/></div><ProfileEditorSection title="OYUN BAŞLATMA PROFİLİ" subtitle="Oyun açılırken simüle edilecek ekran ayarı" profile={draft.launch} monitors={monitors} update={(field, value) => updateProfile("launch", field, value)}/><ProfileEditorSection title="MASAÜSTÜ GERİ YÜKLEME" subtitle="Oyun kapandığında döndürülecek ekran ayarı" profile={draft.desktop} monitors={monitors} update={(field, value) => updateProfile("desktop", field, value)}/><div className="editor-note"><ShieldCheck/><span>Bu profil yalnızca Windows ekran ayarlarının simülasyonudur. Oyunun kendi grafik ayarları değiştirilmez.</span></div><div className="exe-row"><HardDrive/><span><small>OYUN DOSYASI</small><strong>{draft.exe}</strong></span><button onClick={() => setNotice("Dosya seçici bu prototipte simüle edilmiştir.")}>Değiştir</button></div></div><footer className="editor-footer"><button className="remove-button" onClick={() => setShowDelete(true)}><Trash2/>Oyunu kaldır</button><span className="editor-unsaved">Değişiklikler kaydedilmedi</span><button className="secondary-button" onClick={() => { setEditing(null); setDraft(null) }}>İptal</button><button className="primary-button" onClick={saveDraft}><Check/>Profili kaydet</button></footer></section></div>}

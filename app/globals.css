@@ -1,6 +1,5 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@import 'shadcn/tailwind.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -15,7 +14,7 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-ring: var(--ring);
-  --font-sans: var(--font-geist), Arial, sans-serif;
+  --font-sans: var(--font-geist-sans), Arial, sans-serif;
   --font-mono: var(--font-geist-mono), monospace;
 }
 
@@ -40,7 +39,7 @@
 
 * { box-sizing: border-box; }
 html, body { min-height: 100%; }
-body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-geist), Arial, Helvetica, sans-serif; font-size: 13px; line-height: 1.5; }
+body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif; font-size: 13px; line-height: 1.5; }
 button, input, select { font: inherit; }
 button { color: inherit; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
@@ -334,6 +333,9 @@ h1 { margin: 10px 0 5px; font-size: clamp(25px, 2.6vw, 34px); line-height: 1.15;
 .setup-text-action { display: flex; align-items: center; gap: 6px; color: #b5a16f; border: 0; background: transparent; font-size: 10px; padding: 10px 0 0; cursor: pointer; }
 .setup-text-action svg { width: 13px; height: 13px; }
 .setup-footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #343631; margin-top: 20px; padding-top: 14px; }
+.profile-import { cursor: pointer; color: var(--amber); font-size: 11px; }
+.profile-import:focus-within { outline: 2px solid var(--amber); }
+.profile-import input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
 .setup-footer > span { color: #777972; font: 9px 'Geist Mono', monospace; }
 .back-button { display: inline-flex; gap: 7px; align-items: center; border: 0; background: transparent; color: #aaa99e; cursor: pointer; font-size: 10px; }
 .back-button svg { width: 14px; height: 14px; }
@@ -548,7 +550,7 @@ h1 { margin: 10px 0 5px; font-size: clamp(25px, 2.6vw, 34px); line-height: 1.15;
 
 /* Compact Windows 11 desktop shell and responsive layout refinements. */
 .app-shell {
-  width: min(100%, 1540px);
+  width: 100%;
   min-height: 560px;
   height: 100dvh;
   margin: 0 auto;
@@ -557,7 +559,7 @@ h1 { margin: 10px 0 5px; font-size: clamp(25px, 2.6vw, 34px); line-height: 1.15;
   box-shadow: 0 24px 90px rgba(0, 0, 0, .26);
 }
 .titlebar, .rail, .statusbar { background: #182128; border-color: #303c44; }
-.titlebar { height: 46px; padding-left: 18px; }
+.titlebar { height: 46px; padding-left: 18px; position: relative; z-index: 40; }
 .brand-mark span { background: var(--amber); }
 .brand-product, .window-caption, .top-actions, .intro { color: #9baab2; }
 .window-controls button:hover { background: #27333c; }
@@ -584,7 +586,9 @@ h1 { font-size: clamp(23px, 2.15vw, 30px); }
 .statusbar { height: 25px; border-color: #303c44; }
 .subview { padding-top: 26px; }
 .monitor-card, .settings-panel { background: #1b252c; border-color: #35434b; }
-.modal-backdrop { background: rgba(6, 10, 13, .76); }
+.modal-backdrop { top: 46px; background: rgba(6, 10, 13, .76); }
+.setup-modal, .small-modal, .confirm-modal { max-height: 100%; overflow-y: auto; }
+.editor-modal { max-height: min(100%, 820px); }
 .setup-modal, .editor-modal, .small-modal, .confirm-modal { background: #202a32; border-color: #3a4851; }
 .setup-monitor-option, .setup-method, .tutorial-box, .editor-note, .file-select-row, .modal-select, .editor-field select { background: #27333c; border-color: #40505a; }
 .setup-monitor-option.chosen, .setup-method.chosen { border-color: #d18c68; background: #30383a; }
