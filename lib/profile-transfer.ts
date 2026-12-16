@@ -21,17 +21,17 @@ export async function importProfiles(file: File, ratios: string[]) {
   if (file.size > 10 * 1024 * 1024) throw new Error("Dosya çok büyük")
   const data = JSON.parse(await file.text())
   const isProfile = (p: unknown) => hasStrings(p, ["monitor", "ratio", "resolution", "refresh"])
-    && ratios.includes(String(p.ratio))
+    && (ratios.includes(String(p.ratio)) || /^\d+:\d+$/.test(String(p.ratio)))
   const isGame = (g: unknown) => hasStrings(g, ["id", "title", "publisher", "image", "color", "exe"])
     && /^(?:\/covers\/[\w-]+\.png|data:image\/jpeg;base64,[A-Za-z0-9+/]+=*)$/.test(String(g.image))
-    && isProfile(g.launch) && isProfile(g.desktop) && typeof g.installed === "boolean"
+    && isProfile(g.launch) && typeof g.installed === "boolean"
 
   if (!Array.isArray(data?.games) || !data.games.every(isGame)
     || !Array.isArray(data.monitors) || !data.monitors.every((m: unknown) =>
       hasStrings(m, ["id", "name", "model", "resolution", "refresh"]))
     || !Array.isArray(data.activity) || !data.activity.every((a: unknown) =>
       hasStrings(a, ["title", "detail", "time"]))
-    || !isProfile(data.desktopProfile) || !isProfile(data.currentDisplay)
+    || (data.desktopProfile !== null && !isProfile(data.desktopProfile))
     || typeof data.selectedMonitor !== "string"
     || !["setupDone", "autoStart", "tray"].every(key => typeof data[key] === "boolean")) {
     throw new Error("Geçersiz profil dosyası")

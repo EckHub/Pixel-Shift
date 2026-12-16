@@ -9,4 +9,6 @@ publish = false
 tauri-build = { version = "2.8", features = [] }
 
 [dependencies]
+serde = { version = "1", features = ["derive"] }
 tauri = { version = "2.13", features = [] }
+windows = { version = "0.62", features = ["Win32_Devices_Display"] }

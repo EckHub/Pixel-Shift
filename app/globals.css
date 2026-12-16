@@ -369,6 +369,12 @@ h1 { margin: 10px 0 5px; font-size: clamp(25px, 2.6vw, 34px); line-height: 1.15;
 .eyebrow-small { font: 8px 'Geist Mono', monospace; letter-spacing: .12em; color: #d0b47b; }
 .editor-publisher { display: block; color: #b0b0a8; font-size: 9px; }
 .editor-scroll { overflow: auto; padding: 0 20px 14px; }
+.editor-header { flex-shrink: 0; }
+.editor-header .editor-cover-change { margin-top: 6px; }
+.desktop-settings { grid-column: 1 / -1; min-width: 0; }
+.desktop-settings .profile-section { padding-top: 0; }
+.editor-note p { margin: 3px 0 0; }
+.active-monitor-name small, .monitor-info p, .profile-inline-monitor strong { overflow-wrap: anywhere; }
 .editor-target { height: 48px; display: flex; align-items: center; gap: 9px; border-bottom: 1px solid #383a34; color: #b9a274; position: relative; }
 .editor-target > svg:first-child { width: 15px; height: 15px; }
 .editor-target > span { color: #969891; font: 8px 'Geist Mono', monospace; letter-spacing: .08em; }
