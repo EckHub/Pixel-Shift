@@ -1,9 +1,37 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { goals, guides, settingValue } from "../lib/guide.ts"
+import { goals, guides, guideData, settingValue } from "../lib/guide.ts"
+import { guideText } from "../lib/guide-text.ts"
+import terms from "../lib/guide-terms.json" with { type: "json" }
+import descriptions from "../lib/guide-descriptions.json" with { type: "json" }
+import notes from "../lib/guide-notes.json" with { type: "json" }
 
 const full = {threads: 8, gpu:["NVIDIA GeForce RTX 4070", 8192], rendering:"directx12"}
 const rows = guides.flatMap(game => game.settings)
+test("five localized guides cover the original terms, quantities, descriptions and notes",()=>{
+  const prose = {...descriptions,...notes}
+  const invariant = /^(FidelityFX Super Resolution|HBAO|SSR|SSAA|CMAA2|(?:[24]x )?MSAA(?: [24]x)?|Ultra|DirectX 12|TSAA|Normal|FXAA|TAA|HDAO|3DAO|\d+[x%]?)$/
+  for(const locale of ["tr","en","es","de","fr"]){
+    const text = guideText(locale)
+    for(const game of guides){
+      for(const s of game.settings){
+        for(const key of [s.label,...Object.values(s.recommendations).filter(Boolean)]){
+          const value = text.term(key)
+          if(locale==="en" || invariant.test(key)) assert.equal(value,key)
+          else assert(terms[key]?.[locale]?.trim(),locale+" "+key)
+          assert.deepEqual(value.match(/\d+/g),key.match(/\d+/g))
+          for(const tech of ["NVIDIA Reflex","NVIDIA RTX","Nanite","Lumen","SSGI","DLSS","FSR"]){
+            if(key.includes(tech)) assert(value.includes(tech))
+          }
+        }
+      }
+      for(const key of [guideData.disclaimer_tr,game.notes_tr,game.verificationNote_tr,game.menu_path,...Object.values(game.profile_notes_tr),...game.settings.map(s=>s.description_tr)]){
+        assert(text.prose(key).trim(),key)
+        assert.equal(text.prose(key),locale==="tr"?key:prose[key][locale])
+      }
+    }
+  }
+})
 test("the supplied guide preserves every label and all 720 profile fields, including nulls", () => {
   assert.equal(new Set(guides.map(game => game.id)).size,30)
   assert.equal(rows.length,240)

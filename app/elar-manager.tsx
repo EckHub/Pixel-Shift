@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Image from "next/image"
 import { useLanguage, LanguagePicker } from "./language"
-import { GameGuide } from "./game-guide"
+import dynamic from "next/dynamic"
 import { useSession } from "./use-session"
 import { LibraryPicker } from "./library-picker"
 import { FlameFrame } from "./flame-frame"
@@ -35,6 +35,8 @@ const formatPlayTime = (seconds: number, t: ReturnType<typeof useLanguage>["t"])
   const remainder = minutes % 60
   return hours ? `${hours} ${t("sa")}${remainder ? ` ${remainder} ${t("dk")}` : ""}` : `${remainder} ${t("dk")}`
 }
+
+const GameGuide = dynamic(() => import("./game-guide").then(module => module.GameGuide))
 
 export default function ElarManager() {
   const { locale, t, localize } = useLanguage()

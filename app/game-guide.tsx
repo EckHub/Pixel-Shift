@@ -3,6 +3,7 @@ import { useEffect, useState } from "react"
 import { BookOpen, Check, Copy, Cpu, MemoryStick, Monitor, Sparkles } from "lucide-react"
 import { goals, guideData, guides, settingValue, type Goal, type Hardware } from "@/lib/guide"
 import { useLanguage } from "./language"
+import { guideText } from "@/lib/guide-text"
 
 const categories = { graphics:"Grafik", latency:"Gecikme", rendering:"İşleme" } as const
 const sourceKinds = { community_or_guide:"Kılavuz", publisher:"Yayıncı", official_or_community_menu_reference:"Menü kaynağı" } as const
@@ -18,7 +19,7 @@ export function GameGuide() {
   const [ready, setReady] = useState("")
   const [copied,setCopied] = useState("")
   const guide = guides.find(g => g.id === selected)!
-  const key = selected + "/" + goal
+  const key = selected
   const gpu = hardware?.gpus[gpuIndex]
   const env = { gpu, threads:hardware?.threads, rendering }
   const rows = guide.settings.flatMap(setting => {
@@ -41,7 +42,7 @@ export function GameGuide() {
     catch { setCopied("error") }
   }
   const gb = (mb:number) => (mb/1024).toLocaleString(locale,{maximumFractionDigits:1}) + " GB"
-  const original = locale === "tr"
+  const { term, prose } = guideText(locale)
   return <section className="subview guide">
     <div className="eyebrow"><span className="eyebrow-line"/>{t("DONANIM")}</div>
     <h1>{t("Oyun Rehberi")}</h1>
@@ -66,22 +67,22 @@ export function GameGuide() {
       {guide.settings.some(row => "condition" in row && row.condition && "rendering_mode" in row.condition) && <label className="renderer">{t("Oyundaki işleme modu")}
         <select className="modal-select" value={rendering} onChange={e => setRendering(e.target.value)}>
           <option value="">{t("Modu doğrulayın")}</option>
-          <option value="performance">Performance</option><option value="directx12">DirectX 12</option>
+          <option value="performance">{term("Performance")}</option><option value="directx12">DirectX 12</option>
         </select>
       </label>}
       <div className="guide-output" aria-live="polite">
         {ready !== key ? <div className="preparing" key={key}><Sparkles/>{t("Profil hazırlanıyor…")}<i/></div> :
-          <p>{original ? guide.profile_notes_tr[goal] : t("Ayarlar oyun sürümüne göre değişebilir. Öneriler performans ölçümü değildir.")}</p>}
+          <p>{prose(guide.profile_notes_tr[goal])}</p>}
       </div>
       {ready === key && <>
         {rows.length ? <table className="guide-settings">
           <thead><tr><th>{t("Ayar")} · {rows.length}</th><th>{t("Önerilen değer")}</th></tr></thead>
           <tbody>{rows.map(({setting,value}) => <tr key={setting.id}>
             <th scope="row"><small>{t(categories[setting.category as keyof typeof categories])}</small>
-              <strong>{setting.label}</strong>
-              {original ? <p>{setting.description_tr}</p> : <details><summary>{t("Kaynak metin (Türkçe)")}</summary><p lang="tr">{setting.description_tr}</p></details>}
+              <strong title={setting.label}>{term(setting.label)}</strong>
+              <p>{prose(setting.description_tr)}</p>
             </th>
-            <td><span>{value}</span></td>
+            <td><span title={value}>{term(value)}</span></td>
           </tr>)}</tbody>
         </table> : <p>{t("Bu profil için uygun ayar bulunamadı.")}</p>}
         {rows.length < guide.settings.length && <p className="guide-note">{t("Koşullu veya değeri olmayan ayarlar gizlendi.")}</p>}
@@ -89,10 +90,10 @@ export function GameGuide() {
       <details className="guide-sources" key={guide.id}>
         <summary><BookOpen/>{t("Bilgi ve kaynaklar")} · {guide.sources.length}</summary>
         <p>{t("Son güncelleme")} · {guideData.updatedAt}</p>
-        {original ? <><p>{t("Menü yolu")} · {guide.menu_path}</p><p>{guide.notes_tr}</p><p>{guide.verificationNote_tr}</p><p>{guideData.disclaimer_tr}</p></> :
-          <details><summary>{t("Kaynak metin (Türkçe)")}</summary>
-            {[guide.menu_path,guide.profile_notes_tr[goal],guide.notes_tr,guide.verificationNote_tr,guideData.disclaimer_tr].map(note => <p key={note} lang="tr">{note}</p>)}
-          </details>}
+        <p>{t("Menü yolu")} · {prose(guide.menu_path)}</p>
+        <p>{prose(guide.notes_tr)}</p>
+        <p>{prose(guide.verificationNote_tr)}</p>
+        <p>{prose(guideData.disclaimer_tr)}</p>
         {guide.sources.map(({url,kind}) => <div className="reference" key={url}>
           <div><strong>{t(sourceKinds[kind as keyof typeof sourceKinds])}</strong><span className="source-url">{url}</span></div>
           <button className="secondary-button" onClick={() => copy(url)}>{copied===url ? <><Check/>{t("Kopyalandı")}</> : <><Copy/>{t("Bağlantıyı kopyala")}</>}</button>
