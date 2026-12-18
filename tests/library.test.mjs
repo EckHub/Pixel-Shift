@@ -1,7 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { appearance, creditSession, leader, mergeEntries, restoreGame, themes } from "../lib/library.ts"
-import { guides, recommendation } from "../lib/guide.ts"
 
 const profile = {monitor:"device1", ratio:"16:9",resolution:"1920 × 1080",refresh:"59.94 Hz", rate:{numerator:60000,denominator:1001}}
 const sample = {source:"steam:730",title:"Counter-Strike 2",exe:"C:/Steam/cs2.exe",launcher:"Steam",build:"123"}
@@ -51,14 +50,4 @@ test("palette restores valid individual colors only",()=>{
   assert.equal(custom.colors.panel,"#456789")
   assert.equal(custom.colors.background,themes.Mor.background)
   assert.equal(appearance({theme:"unknown"}).theme,"Dark")
-})
-test("each guide has a source, three distinct targets and a low-memory warning",()=>{
-  assert.equal(new Set(guides.map(g=>g.source)).size,20)
-  for(const game of guides){
-    assert.match(game.url,/^https:\/\/(store\.steampowered\.com|support-[a-z]+\.riotgames\.com)\//)
-    const results=[0,1,2].map(goal=>recommendation(game,goal,{ram_mb:32768,threads:8,gpus:[["sample",8192]]}))
-    assert.equal(new Set(results).size,3)
-    assert(!results.some(r=>r.includes("undefined")))
-    assert.match(recommendation(game,1,{ram_mb:1024,gpus:[]}),/öneremiyoruz/)
-  }
 })

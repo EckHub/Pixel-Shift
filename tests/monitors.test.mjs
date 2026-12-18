@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import {
-  aspectRatio, fromMode, matchingMode, migrateTarget, modeOptions, profileForMonitor,
+  aspectRatio, defaultProfile, followDefault, fromMode, matchingMode, migrateTarget, modeOptions, profileForMonitor,
   profileIssue, rateKey, rateLabel, rememberScreens, resolveLegacyId, selectMode,
 } from "../lib/monitors.ts"
 
@@ -47,6 +47,26 @@ const first = { ...primary, modes: [
   mode(1280, 1024, 75), mode(1920, 1200, 60), mode(2560, 1080, 100),
 ] }
 const second = { ...secondary, modes: [mode(1600, 1200, 75), mode(1920, 1080, 120)] }
+
+test("highest physical rate on a new target, exact manual rate on reload or same size", () => {
+  const fast = mode(1440,1080,360113,1000)
+  const slow = mode(1440,1080,120)
+  const panel = {...first, modes:[slow,fast,mode(1280,960,120),mode(1920,1080,420),mode(1440,1080,240)]}
+  const auto = selectMode(fromMode("",panel.modes[2]),panel,"resolution","1440 × 1080")
+  assert.equal(matchingMode(auto,panel),fast)
+  assert.equal(rateLabel(fast,modeOptions(auto,panel).rates),"360 Hz")
+  assert.equal(rateKey(auto.rate),"360113/1000")
+  const manual = JSON.parse(JSON.stringify(selectMode(auto,panel,"refresh","120/1")))
+  assert.equal(selectMode(manual,panel,"resolution",manual.resolution),manual)
+  assert.equal(matchingMode(manual,panel),slow)
+  assert.equal(selectMode(manual,panel,"refresh","420/1"),manual)
+  assert.equal(defaultProfile(panel).refresh,"420 Hz")
+  assert.deepEqual(followDefault(manual,panel),auto)
+  const pinned = {...manual,monitor:second.id}
+  assert.equal(followDefault(pinned,panel),pinned)
+  assert.equal(followDefault(manual,second),manual)
+  assert.equal(matchingMode(selectMode(pinned,panel,"monitor",panel.id),panel),fast)
+})
 
 test("ratios, sizes and available rates cascade from one device only", () => {
   const profile = profileForMonitor(first)

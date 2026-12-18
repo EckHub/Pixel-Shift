@@ -1,0 +1,3979 @@
+{
+  "schemaVersion": 1,
+  "datasetId": "pixel-shift-guide-tr-v3-30-curated",
+  "updatedAt": "2026-12-17",
+  "locale": "tr-TR",
+  "ownership": "ELAR / Pixel Shift",
+  "intendedUse": "read-only game graphics guidance; never modify game settings",
+  "disclaimer_tr": "Oyun menülerinde varlığı kaynaklarla karşılaştırılmış ayarların üç profil için editoryal başlangıç önerileridir. Donanım üzerinde FPS/latency ölçümü değildir. Oyun güncellemeleri menü ve değerleri değiştirebilir. Oyun içi ayarları kullanıcı kendisi uygular.",
+  "profileLabels": {
+    "competitive": "Rekabetçi",
+    "balanced": "Dengeli",
+    "quality": "Görüntü Kalitesi"
+  },
+  "integration": {
+    "matching": "Normalize oyun adı, sürüm ve alias ile eşleştir; benzer isimli farklı sürümleri zorla eşleştirme.",
+    "unknown_game": "Kayıt yoksa gerçek ayar uydurma; rehber bulunamadı göster.",
+    "hardware": "Detect GPU vendor, dedicated VRAM, CPU threads, RAM. condition ve oyun sürümü koşullarını denetle. Bu dosya bir benchmark hesaplayıcısı değildir.",
+    "rendering": "Koşullu ayarlar yalnız uygun ekran kartı, oyun sürümü veya render modunda gösterilmeli.",
+    "data_policy": "Ayar adları ve 3 profildeki değerler bu dosyadan okunur; Codex yeni değer üretmesin. JSON içinde mevcut olmayan bir öneriyi arayüzde icat etmesin.",
+    "citations": "Kaynaklar oyun ayrıntılarındaki Bilgi/Kaynaklar alanında isteğe bağlı açılır.",
+    "categories": "Kategoriler graphics, latency, rendering, ray_tracing, upscaling olabilir.",
+    "change_policy": "Oyun dosyalarını, oyun ayarlarını veya kayıtlarını değiştirme; yalnız rehber göster.",
+    "publication": "Her oyunun settings alanını göster; yalnızca koşulları karşılanan satırları göster. Uygulamaya yeni değer, kaynak, benchmark veya otomatik FPS tahmini ekleme.",
+    "priority": "priority alanı ürün uygunluğuna göre editoryal öneridir; oyunlarda kullanıcı sayısı ranking değildir.",
+    "display_rules": "Sekme değişince competitive/balanced/quality değerini göster. description_tr açıklama alanıdır, label gerçek menü adıdır. condition kontrollerini uygula. Eşleşmeyen oyuna öneri uydurma.",
+    "hardware_caveat": "Bu sürüm tek GPU için optimize edilmiş ölçüm değildir. Profile göre seçim kullanıcıya bırakılır. NVIDIA/DLSS/Reflex alanını NVIDIA RTX koşulu sağlanmadan gösterme; çözünürlük ve Hz Windows profilinde ayrıca yönetilir.",
+    "verification": "Kaynak linklerini isteğe bağlı göster. guideStatus sadece önerilerin durumunu gösterir, tam donanım benchmark doğrulaması anlamına gelmez."
+  },
+  "games": [
+    {
+      "id": "cs2",
+      "name": "Counter-Strike 2",
+      "aliases": [
+        "Counter Strike 2",
+        "CS2",
+        "Counter-Strike: 2"
+      ],
+      "edition": "PC",
+      "menu_path": "Ayarlar > Video / Grafik (oyun diline göre değişebilir)",
+      "profile_notes_tr": {
+        "competitive": "Görüntü netliği, düşük gecikme ve daha hafif efektler önceliklidir.",
+        "balanced": "Akıcılıkla görüntü kalitesi arasında başlangıç dengesi sunar.",
+        "quality": "Görselliği ön plana çıkarır; ekran kartı yükü artabilir."
+      },
+      "notes_tr": "Menü seçenekleri oyun güncellemeleriyle değişebilir. Çözünürlük/Hz Pixel Shift profilinden ayrı yönetilir.",
+      "sources": [
+        {
+          "url": "https://prosettings.net/guides/cs2-options/",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://cs2police.com/guides/cs2-video-settings-explained",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "boost_player_contrast",
+          "label": "Boost Player Contrast",
+          "category": "graphics",
+          "description_tr": "Oyuncuların arka plandan ayrılmasını kolaylaştırır.",
+          "recommendations": {
+            "competitive": "Enabled",
+            "balanced": "Enabled",
+            "quality": "Enabled"
+          }
+        },
+        {
+          "id": "vsync",
+          "label": "Wait for Vertical Sync",
+          "category": "graphics",
+          "description_tr": "Senkronizasyon görüntü yırtılmasını önleyebilir fakat gecikme ekleyebilir.",
+          "recommendations": {
+            "competitive": "Disabled",
+            "balanced": "Disabled",
+            "quality": "Disabled"
+          }
+        },
+        {
+          "id": "msaa",
+          "label": "Multisampling Anti-Aliasing Mode",
+          "category": "graphics",
+          "description_tr": "Kenarları yumuşatır; daha yüksek MSAA ekran kartına daha fazla yük bindirir.",
+          "recommendations": {
+            "competitive": "CMAA2",
+            "balanced": "2x MSAA",
+            "quality": "4x MSAA"
+          }
+        },
+        {
+          "id": "shadow",
+          "label": "Global Shadow Quality",
+          "category": "graphics",
+          "description_tr": "Gölge ayrıntısı ve işleme yükünü belirler.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "dynamic_shadows",
+          "label": "Dynamic Shadows",
+          "category": "graphics",
+          "description_tr": "Oyuncu gölgelerinin görünür kalması rekabetçi bilgi sağlayabilir.",
+          "recommendations": {
+            "competitive": "All",
+            "balanced": "All",
+            "quality": "All"
+          }
+        },
+        {
+          "id": "model_texture",
+          "label": "Model / Texture Detail",
+          "category": "graphics",
+          "description_tr": "Modellerin ve kaplamaların ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "shader",
+          "label": "Shader Detail",
+          "category": "graphics",
+          "description_tr": "Malzeme ve ışık gölgelendirmenin kalitesi.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Low",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "particle",
+          "label": "Particle Detail",
+          "category": "graphics",
+          "description_tr": "Duman, patlama ve parçacık detaylarını etkiler.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Low",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "ao",
+          "label": "Ambient Occlusion",
+          "category": "graphics",
+          "description_tr": "Temas ve ortam gölgeleri oluşturur; GPU maliyeti vardır.",
+          "recommendations": {
+            "competitive": "Disabled",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "fsr",
+          "label": "FidelityFX Super Resolution",
+          "category": "graphics",
+          "description_tr": "Görüntüyü doğal çözünürlükte korur. FPS ihtiyacında ayrıca değerlendir.",
+          "recommendations": {
+            "competitive": "Disabled (Highest Quality)",
+            "balanced": "Disabled (Highest Quality)",
+            "quality": "Disabled (Highest Quality)"
+          }
+        },
+        {
+          "id": "reflex",
+          "label": "NVIDIA Reflex Low Latency",
+          "category": "latency",
+          "description_tr": "Desteklenen NVIDIA ekran kartında render kuyruğu gecikmesini azaltabilir.",
+          "recommendations": {
+            "competitive": "Enabled",
+            "balanced": "Enabled",
+            "quality": "Enabled"
+          },
+          "condition": {
+            "gpu_vendor": "nvidia"
+          }
+        }
+      ],
+      "extra": {},
+      "guideStatus": "baseline_existing_settings",
+      "verificationNote_tr": "v1 içeriği aktarıldı; ayarların güncel oyun sürümü ve donanıma uygunluğu uygulama içi ölçümle doğrulanmadı.",
+      "selectionPriority": 1,
+      "productFitScore": 5,
+      "productFitReason_tr": "4:3/5:4 stretched ve yüksek Hz profilleri",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 11,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "pubg",
+      "name": "PUBG: BATTLEGROUNDS",
+      "aliases": [
+        "PUBG",
+        "PUBG Battlegrounds"
+      ],
+      "edition": "PC",
+      "menu_path": "Ayarlar > Video / Grafik (oyun diline göre değişebilir)",
+      "profile_notes_tr": {
+        "competitive": "Görüntü netliği, düşük gecikme ve daha hafif efektler önceliklidir.",
+        "balanced": "Akıcılıkla görüntü kalitesi arasında başlangıç dengesi sunar.",
+        "quality": "Görselliği ön plana çıkarır; ekran kartı yükü artabilir."
+      },
+      "notes_tr": "Güncel PUBG sürümünde upscaling seçenekleri eklendi; bunlar anti-aliasing moduna bağlı olabilir. Değerler bir FPS garantisi değildir.",
+      "sources": [
+        {
+          "url": "https://support.pubg.com/hc/en-us/articles/115004170033-What-do-all-the-graphic-settings-mean",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://pubgbattlegrounds.github.io/guides/best-settings-pc.html",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://www.pubg.com/en/news/11057",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "aa",
+          "label": "Anti-Aliasing",
+          "category": "graphics",
+          "description_tr": "Kenarları düzleştirir.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "Ultra"
+          }
+        },
+        {
+          "id": "post",
+          "label": "Post-Processing",
+          "category": "graphics",
+          "description_tr": "Görüntü işleme efektlerinin yoğunluğu.",
+          "recommendations": {
+            "competitive": "Very Low",
+            "balanced": "Low",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "shadows",
+          "label": "Shadows",
+          "category": "graphics",
+          "description_tr": "Gölge ayrıntısı; performans ve görünürlük etkilenebilir.",
+          "recommendations": {
+            "competitive": "Very Low",
+            "balanced": "Low",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "textures",
+          "label": "Textures",
+          "category": "graphics",
+          "description_tr": "Kaplama kalitesini değiştirir; ekran kartı belleği önemlidir.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "Ultra"
+          }
+        },
+        {
+          "id": "effects",
+          "label": "Effects",
+          "category": "graphics",
+          "description_tr": "Patlama ve efektlerin ayrıntısını belirler.",
+          "recommendations": {
+            "competitive": "Very Low",
+            "balanced": "Low",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "foliage",
+          "label": "Foliage",
+          "category": "graphics",
+          "description_tr": "Bitki örtüsünün görsel karmaşıklığını etkiler.",
+          "recommendations": {
+            "competitive": "Very Low",
+            "balanced": "Low",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "view",
+          "label": "View Distance",
+          "category": "graphics",
+          "description_tr": "Uzak sahne nesnelerinin çizim mesafesini değiştirir.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "Ultra"
+          }
+        },
+        {
+          "id": "motion",
+          "label": "Motion Blur",
+          "category": "graphics",
+          "description_tr": "Kamera hareketinde bulanıklık oluşturur.",
+          "recommendations": {
+            "competitive": "Disabled",
+            "balanced": "Disabled",
+            "quality": "Enabled"
+          }
+        },
+        {
+          "id": "sharpen",
+          "label": "Sharpen",
+          "category": "graphics",
+          "description_tr": "Keskinleştirmeyi artırır; kişisel tercihe göre kapatılabilir.",
+          "recommendations": {
+            "competitive": "Enabled",
+            "balanced": "Enabled",
+            "quality": "Enabled"
+          }
+        }
+      ],
+      "extra": {},
+      "guideStatus": "baseline_existing_settings",
+      "verificationNote_tr": "v1 içeriği aktarıldı; ayarların güncel oyun sürümü ve donanıma uygunluğu uygulama içi ölçümle doğrulanmadı.",
+      "selectionPriority": 2,
+      "productFitScore": 5,
+      "productFitReason_tr": "özel çözünürlük, farklı ekran modları ve FPS hassasiyeti",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 9,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "valorant",
+      "name": "VALORANT",
+      "aliases": [
+        "Valorant",
+        "Riot VALORANT"
+      ],
+      "edition": "PC",
+      "menu_path": "Ayarlar > Video / Grafik (oyun diline göre değişebilir)",
+      "profile_notes_tr": {
+        "competitive": "Görüntü netliği, düşük gecikme ve daha hafif efektler önceliklidir.",
+        "balanced": "Akıcılıkla görüntü kalitesi arasında başlangıç dengesi sunar.",
+        "quality": "Görselliği ön plana çıkarır; ekran kartı yükü artabilir."
+      },
+      "notes_tr": "Gerçek oyun FPS ölçümü yapılmadan performans rakamı verilmez.",
+      "sources": [
+        {
+          "url": "https://support.riotgames.com/en-us/riot/performance/optimize-graphics-settings-for-better-fps-windows-and-mac",
+          "kind": "publisher"
+        },
+        {
+          "url": "https://prosettings.net/guides/valorant-options/",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "multithread",
+          "label": "Multithreaded Rendering",
+          "category": "graphics",
+          "description_tr": "Uygun çok çekirdekli işlemcilerde render işini dağıtır.",
+          "recommendations": {
+            "competitive": "On",
+            "balanced": "On",
+            "quality": "On"
+          },
+          "condition": {
+            "cpu_threads_min": 8
+          }
+        },
+        {
+          "id": "material",
+          "label": "Material Quality",
+          "category": "graphics",
+          "description_tr": "Yüzey malzemelerinin detayları.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "texture",
+          "label": "Texture Quality",
+          "category": "graphics",
+          "description_tr": "Kaplama ayrıntısını belirler.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "detail",
+          "label": "Detail Quality",
+          "category": "graphics",
+          "description_tr": "Çevre detaylarını ve yoğunluğu etkiler.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "ui",
+          "label": "UI Quality",
+          "category": "graphics",
+          "description_tr": "Arayüz öğesi detaylarını etkiler.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "vignette",
+          "label": "Vignette",
+          "category": "graphics",
+          "description_tr": "Kenar karartmasını kapatarak görüntüyü daha açık tutar.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "Off"
+          }
+        },
+        {
+          "id": "vsync",
+          "label": "VSync",
+          "category": "graphics",
+          "description_tr": "Senkronizasyon gecikme pahasına yırtılmayı azaltabilir.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "Off"
+          }
+        },
+        {
+          "id": "aa",
+          "label": "Anti-Aliasing",
+          "category": "graphics",
+          "description_tr": "Kenar yumuşatma kalitesini ayarlar.",
+          "recommendations": {
+            "competitive": "None",
+            "balanced": "MSAA 2x",
+            "quality": "MSAA 4x"
+          }
+        },
+        {
+          "id": "aniso",
+          "label": "Anisotropic Filtering",
+          "category": "graphics",
+          "description_tr": "Eğik açılı yüzeylerde doku keskinliğini etkiler.",
+          "recommendations": {
+            "competitive": "2x",
+            "balanced": "4x",
+            "quality": "8x"
+          }
+        },
+        {
+          "id": "bloom",
+          "label": "Bloom",
+          "category": "graphics",
+          "description_tr": "Parlayan ışık efektlerini açar veya kapatır.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "distortion",
+          "label": "Distortion",
+          "category": "graphics",
+          "description_tr": "Ekranı büken efektleri kontrol eder.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "shadows",
+          "label": "Cast Shadows",
+          "category": "graphics",
+          "description_tr": "İlave gölge efektlerinin maliyeti vardır.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        }
+      ],
+      "extra": {},
+      "guideStatus": "baseline_existing_settings",
+      "verificationNote_tr": "v1 içeriği aktarıldı; ayarların güncel oyun sürümü ve donanıma uygunluğu uygulama içi ölçümle doğrulanmadı.",
+      "selectionPriority": 3,
+      "productFitScore": 5,
+      "productFitReason_tr": "düşük gecikme, monitör Hz ve oyun açılış profilleri",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 12,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "r6-siege-x",
+      "name": "Tom Clancy’s Rainbow Six Siege X",
+      "aliases": [
+        "Rainbow Six Siege",
+        "R6 Siege",
+        "Siege X"
+      ],
+      "edition": "PC",
+      "menu_path": "Ayarlar > Video / Grafik (oyun diline göre değişebilir)",
+      "profile_notes_tr": {
+        "competitive": "Görüntü netliği, düşük gecikme ve daha hafif efektler önceliklidir.",
+        "balanced": "Akıcılıkla görüntü kalitesi arasında başlangıç dengesi sunar.",
+        "quality": "Görselliği ön plana çıkarır; ekran kartı yükü artabilir."
+      },
+      "notes_tr": "Siege X güncel sürüm içindir; eski Siege sürümüyle bire bir aynı menü olmayabilir.",
+      "sources": [
+        {
+          "url": "https://prosettings.net/guides/rainbow-six-options/",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://dontlag.com/articles/rainbow-six-siege-x-how-to-get-more-fps-and-less-lag",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "texture",
+          "label": "Texture Quality",
+          "category": "graphics",
+          "description_tr": "Doku ayrıntısı; VRAM ile sınırlandırılır.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "Ultra"
+          }
+        },
+        {
+          "id": "filter",
+          "label": "Texture Filtering",
+          "category": "graphics",
+          "description_tr": "Açılı yüzeylerde netliği korur.",
+          "recommendations": {
+            "competitive": "Anisotropic 4X",
+            "balanced": "Anisotropic 8X",
+            "quality": "Anisotropic 16X"
+          }
+        },
+        {
+          "id": "lod",
+          "label": "LOD Quality",
+          "category": "graphics",
+          "description_tr": "Uzak model ayrıntısını korumaya çalışır.",
+          "recommendations": {
+            "competitive": "Very High",
+            "balanced": "Very High",
+            "quality": "Ultra"
+          }
+        },
+        {
+          "id": "shading",
+          "label": "Shading Quality",
+          "category": "graphics",
+          "description_tr": "Yüzey gölgelendirmesi yükünü etkiler.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "shadows",
+          "label": "Shadow Quality",
+          "category": "graphics",
+          "description_tr": "Oyuncu ve nesne gölgelerini etkiler.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "reflections",
+          "label": "Reflection Quality",
+          "category": "graphics",
+          "description_tr": "Yansımaların ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "ao",
+          "label": "Ambient Occlusion",
+          "category": "graphics",
+          "description_tr": "Ortamsal gölge efektleri.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        }
+      ],
+      "extra": {},
+      "guideStatus": "baseline_existing_settings",
+      "verificationNote_tr": "v1 içeriği aktarıldı; ayarların güncel oyun sürümü ve donanıma uygunluğu uygulama içi ölçümle doğrulanmadı.",
+      "selectionPriority": 4,
+      "productFitScore": 5,
+      "productFitReason_tr": "en-boy oranı, tam ekran ve rekabetçi görünürlük",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 7,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "fortnite",
+      "name": "Fortnite",
+      "aliases": [
+        "Fortnite Battle Royale"
+      ],
+      "edition": "PC",
+      "menu_path": "Ayarlar > Video / Grafik (oyun diline göre değişebilir)",
+      "profile_notes_tr": {
+        "competitive": "Görüntü netliği, düşük gecikme ve daha hafif efektler önceliklidir.",
+        "balanced": "Akıcılıkla görüntü kalitesi arasında başlangıç dengesi sunar.",
+        "quality": "Görselliği ön plana çıkarır; ekran kartı yükü artabilir."
+      },
+      "notes_tr": "ÖNEMLİ: Performance ve DirectX 12 modlarında görünen seçenekler farklıdır. Koşulu karşılamayan ayarları kullanıcıya gösterme. Nanite/Lumen seçeneklerini Performance modunda listeleme.",
+      "sources": [
+        {
+          "url": "https://store.epicgames.com/news/fortnite-on-pc-best-settings-for-competitive-play-in-2026?lang=en-US",
+          "kind": "publisher"
+        },
+        {
+          "url": "https://www.fortnite.com/news/drop-into-the-next-generation-of-fortnite-battle-royale-powered-by-unreal-engine-5-1?lang=en-US",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://main.hypertune.gg/games/fortnite",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "rendering",
+          "label": "Rendering Mode",
+          "category": "rendering",
+          "description_tr": "Performans modu çoğu gelişmiş görsel özelliği gizler; mod değişikliğinde oyunu yeniden başlatman gerekebilir.",
+          "recommendations": {
+            "competitive": "Performance",
+            "balanced": "DirectX 12",
+            "quality": "DirectX 12"
+          }
+        },
+        {
+          "id": "view",
+          "label": "View Distance",
+          "category": "graphics",
+          "description_tr": "Uzak nesne görünürlüğünü etkiler.",
+          "recommendations": {
+            "competitive": "Far",
+            "balanced": "Far",
+            "quality": "Epic"
+          }
+        },
+        {
+          "id": "textures",
+          "label": "Textures",
+          "category": "graphics",
+          "description_tr": "Doku kalitesini etkiler; seçenekler render moduna göre değişir.",
+          "recommendations": {
+            "competitive": null,
+            "balanced": "High",
+            "quality": "Epic"
+          },
+          "condition": {
+            "rendering_mode": "directx12",
+            "profiles": [
+              "balanced",
+              "quality"
+            ]
+          }
+        },
+        {
+          "id": "shadows",
+          "label": "Virtual Shadows",
+          "category": "graphics",
+          "description_tr": "UE5 sanal gölge kalitesi, yalnız uyumlu DX12/Nanite yapılandırmasında kullanılabilir.",
+          "recommendations": {
+            "competitive": null,
+            "balanced": "Off",
+            "quality": "Epic"
+          },
+          "condition": {
+            "rendering_mode": "directx12",
+            "profiles": [
+              "balanced",
+              "quality"
+            ]
+          }
+        },
+        {
+          "id": "nanite",
+          "label": "Nanite Virtualized Geometry",
+          "category": "graphics",
+          "description_tr": "UE5 ayrıntılı geometri; performans modunda görünmeyebilir.",
+          "recommendations": {
+            "competitive": null,
+            "balanced": "Off",
+            "quality": "On"
+          },
+          "condition": {
+            "rendering_mode": "directx12",
+            "profiles": [
+              "balanced",
+              "quality"
+            ]
+          }
+        },
+        {
+          "id": "lumen",
+          "label": "Global Illumination",
+          "category": "graphics",
+          "description_tr": "Küresel aydınlatma; donanımı belirgin biçimde zorlayabilir.",
+          "recommendations": {
+            "competitive": null,
+            "balanced": "Off",
+            "quality": "Lumen High"
+          },
+          "condition": {
+            "rendering_mode": "directx12",
+            "profiles": [
+              "balanced",
+              "quality"
+            ]
+          }
+        },
+        {
+          "id": "motion",
+          "label": "Motion Blur",
+          "category": "graphics",
+          "description_tr": "Hareket netliği için kapalı bırakılır.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "Off"
+          }
+        }
+      ],
+      "extra": {},
+      "guideStatus": "baseline_existing_settings",
+      "verificationNote_tr": "v1 içeriği aktarıldı; ayarların güncel oyun sürümü ve donanıma uygunluğu uygulama içi ölçümle doğrulanmadı.",
+      "selectionPriority": 5,
+      "productFitScore": 5,
+      "productFitReason_tr": "Performance Mode ve DX render seçeneklerine göre profil",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 7,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "apex-legends",
+      "name": "Apex Legends",
+      "aliases": [
+        "Apex"
+      ],
+      "edition": "PC",
+      "menu_path": "Ayarlar > Video / Grafik (oyun diline göre değişebilir)",
+      "profile_notes_tr": {
+        "competitive": "Görüntü netliği, düşük gecikme ve daha hafif efektler önceliklidir.",
+        "balanced": "Akıcılıkla görüntü kalitesi arasında başlangıç dengesi sunar.",
+        "quality": "Görselliği ön plana çıkarır; ekran kartı yükü artabilir."
+      },
+      "notes_tr": "Texture Streaming Budget seçenekleri oyun sürümüne ve VRAM kapasitesine göre kontrol edilmelidir.",
+      "sources": [
+        {
+          "url": "https://help.ea.com/en/articles/apex-legends/best-settings-pc/",
+          "kind": "publisher"
+        },
+        {
+          "url": "https://prosettings.net/guides/apex-legends-options/",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "vsync",
+          "label": "V-Sync",
+          "category": "graphics",
+          "description_tr": "Ekran senkronizasyonu gecikmeyi artırabilir.",
+          "recommendations": {
+            "competitive": "Disabled",
+            "balanced": "Disabled",
+            "quality": "Disabled"
+          }
+        },
+        {
+          "id": "aa",
+          "label": "Anti-Aliasing",
+          "category": "graphics",
+          "description_tr": "Kenar yumuşatma, hareketli görüntünün görünümünü etkiler.",
+          "recommendations": {
+            "competitive": "None",
+            "balanced": "TSAA",
+            "quality": "TSAA"
+          }
+        },
+        {
+          "id": "texture_budget",
+          "label": "Texture Streaming Budget",
+          "category": "graphics",
+          "description_tr": "Doku aktarımı için bellek bütçesi; kartın gerçek VRAM miktarını aşmamalı.",
+          "recommendations": {
+            "competitive": "Medium (3GB)",
+            "balanced": "High (4GB)",
+            "quality": "Very High (6GB)"
+          },
+          "condition": {
+            "vram_gb_min_for_quality": 8
+          }
+        },
+        {
+          "id": "filter",
+          "label": "Texture Filtering",
+          "category": "graphics",
+          "description_tr": "Yüzeylerde eğik açı netliği.",
+          "recommendations": {
+            "competitive": "Bilinear",
+            "balanced": "Anisotropic 4X",
+            "quality": "Anisotropic 16X"
+          }
+        },
+        {
+          "id": "ao",
+          "label": "Ambient Occlusion Quality",
+          "category": "graphics",
+          "description_tr": "Ortam gölgeleri oluşturur.",
+          "recommendations": {
+            "competitive": "Disabled",
+            "balanced": "Low",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "sun_shadow",
+          "label": "Sun Shadow Detail",
+          "category": "graphics",
+          "description_tr": "Güneş gölgelerinin ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Low",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "spot_shadow",
+          "label": "Spot Shadow Detail",
+          "category": "graphics",
+          "description_tr": "Noktasal ışık gölgelerinin detayı.",
+          "recommendations": {
+            "competitive": "Disabled",
+            "balanced": "Low",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "volumetric",
+          "label": "Volumetric Lighting",
+          "category": "graphics",
+          "description_tr": "Hacimsel ışık efektleri.",
+          "recommendations": {
+            "competitive": "Disabled",
+            "balanced": "Disabled",
+            "quality": "Enabled"
+          }
+        },
+        {
+          "id": "model",
+          "label": "Model Detail",
+          "category": "graphics",
+          "description_tr": "Karakter/nesne model ayrıntıları.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "effects",
+          "label": "Effects Detail",
+          "category": "graphics",
+          "description_tr": "Efekt karmaşıklığı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Low",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "ragdolls",
+          "label": "Ragdolls",
+          "category": "graphics",
+          "description_tr": "Fiziksel ceset animasyonu ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Low",
+            "quality": "High"
+          }
+        }
+      ],
+      "extra": {},
+      "guideStatus": "baseline_existing_settings",
+      "verificationNote_tr": "v1 içeriği aktarıldı; ayarların güncel oyun sürümü ve donanıma uygunluğu uygulama içi ölçümle doğrulanmadı.",
+      "selectionPriority": 6,
+      "productFitScore": 5,
+      "productFitReason_tr": "yüksek tazeleme ve rekabetçi performans",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 11,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "warzone",
+      "name": "Call of Duty: Warzone",
+      "aliases": [
+        "Warzone",
+        "COD Warzone",
+        "Call of Duty Warzone"
+      ],
+      "edition": "PC",
+      "menu_path": "Ayarlar > Video / Grafik (oyun diline göre değişebilir)",
+      "profile_notes_tr": {
+        "competitive": "Görüntü netliği, düşük gecikme ve daha hafif efektler önceliklidir.",
+        "balanced": "Akıcılıkla görüntü kalitesi arasında başlangıç dengesi sunar.",
+        "quality": "Görselliği ön plana çıkarır; ekran kartı yükü artabilir."
+      },
+      "notes_tr": "Warzone menüsü sezon ve motor güncellemelerinde sık değişebilir. Belirtilen seçenekler uyumlu sürümde kontrol edilmelidir.",
+      "sources": [
+        {
+          "url": "https://dontlag.com/games/call-of-duty-warzone",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=4_KyKUJLjt8",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "texture",
+          "label": "Texture Resolution",
+          "category": "graphics",
+          "description_tr": "Oyun kaplama çözünürlüğünü belirler.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Normal",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "shadow",
+          "label": "Shadow Quality",
+          "category": "graphics",
+          "description_tr": "Gölge detayı.",
+          "recommendations": {
+            "competitive": "Very Low",
+            "balanced": "Low",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "ssr",
+          "label": "Screen Space Reflections",
+          "category": "graphics",
+          "description_tr": "Yansıma maliyetini etkiler.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "static_reflection",
+          "label": "Static Reflection Quality",
+          "category": "graphics",
+          "description_tr": "Statik yansımaların ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Normal",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "particles",
+          "label": "Particle Quality",
+          "category": "graphics",
+          "description_tr": "Patlama/efekt parçacık detayları.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Normal",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "ao",
+          "label": "Ambient Occlusion",
+          "category": "graphics",
+          "description_tr": "Ortam gölge efektleri.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        }
+      ],
+      "extra": {},
+      "guideStatus": "baseline_existing_settings",
+      "verificationNote_tr": "v1 içeriği aktarıldı; ayarların güncel oyun sürümü ve donanıma uygunluğu uygulama içi ölçümle doğrulanmadı.",
+      "selectionPriority": 7,
+      "productFitScore": 5,
+      "productFitReason_tr": "performans maliyeti yüksek grafik seçenekleri ve ekran profili",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 6,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "delta-force",
+      "name": "Delta Force",
+      "aliases": [],
+      "edition": "PC",
+      "guideStatus": "curated_menu_settings",
+      "verificationNote_tr": "Ayar adları dış kaynaklarla karşılaştırıldı; üç profilin sayısal/kalite değerleri Pixel Shift editoryal başlangıç önerisidir. Canlı oyun üzerinde bütün seçenek kombinasyonları test edilmedi.",
+      "profile_notes_tr": {
+        "competitive": "Akıcılık, kare zamanı tutarlılığı, düşük gecikme ve görünürlük odaklı başlangıç ayarları.",
+        "balanced": "Akıcılık ve görüntü netliğini birlikte gözeten başlangıç ayarları.",
+        "quality": "Donanım kapasitesi elverdiğinde görsel ayrıntıya öncelik veren başlangıç ayarları."
+      },
+      "sources": [
+        {
+          "url": "https://prosettings.net/guides/delta-force-options/",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://dotesports.com/delta-force/news/best-graphics-settings-delta-force",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "texture_quality",
+          "label": "Texture Quality",
+          "category": "graphics",
+          "description_tr": "Kaplama ayrıntısı ve VRAM yükü.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "Ultra"
+          }
+        },
+        {
+          "id": "texture_filtering",
+          "label": "Texture Filtering",
+          "category": "graphics",
+          "description_tr": "Eğik yüzeylerde doku netliği.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "shadow_map",
+          "label": "Shadow Map",
+          "category": "graphics",
+          "description_tr": "Gölge çözünürlüğü; FPS etkisi yüksektir.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "volumetric_fog",
+          "label": "Volumetric Fog",
+          "category": "graphics",
+          "description_tr": "Sis/ışık hacmi ve GPU maliyeti.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "post_processing",
+          "label": "Post-Processing",
+          "category": "graphics",
+          "description_tr": "Görüntü son işleme efektleri.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "global_illumination_quality",
+          "label": "Global Illumination Quality",
+          "category": "graphics",
+          "description_tr": "Dolaylı ışıklandırma kalitesi.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur",
+          "category": "graphics",
+          "description_tr": "Hareket sırasında görüntü bulanıklığı.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "Off"
+          }
+        }
+      ],
+      "selectionPriority": 8,
+      "productFitScore": 5,
+      "productFitReason_tr": "yüksek FPS hedefi ve farklı render ayarları",
+      "menu_path": "Oyun içi Settings > Video / Graphics (dil ve sürüme göre değişebilir)",
+      "notes_tr": "Windows çözünürlük ve Hz ayarları Pixel Shift oyun profilinden ayrı yönetilir; burada oyun içi grafik menüsü seçenekleri gösterilir.",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 7,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "battlefield-6",
+      "name": "Battlefield 6",
+      "aliases": [],
+      "edition": "PC",
+      "guideStatus": "curated_menu_settings",
+      "verificationNote_tr": "Ayar adları dış kaynaklarla karşılaştırıldı; üç profilin sayısal/kalite değerleri Pixel Shift editoryal başlangıç önerisidir. Canlı oyun üzerinde bütün seçenek kombinasyonları test edilmedi.",
+      "profile_notes_tr": {
+        "competitive": "Akıcılık, kare zamanı tutarlılığı, düşük gecikme ve görünürlük odaklı başlangıç ayarları.",
+        "balanced": "Akıcılık ve görüntü netliğini birlikte gözeten başlangıç ayarları.",
+        "quality": "Donanım kapasitesi elverdiğinde görsel ayrıntıya öncelik veren başlangıç ayarları."
+      },
+      "sources": [
+        {
+          "url": "https://prosettings.net/guides/battlefield-6-options/",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://www.gamespot.com/articles/best-pc-graphics-settings-in-battlefield-6/1100-6533746/",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "texture_quality",
+          "label": "Texture Quality",
+          "category": "graphics",
+          "description_tr": "Kaplama kalitesi; VRAM kapasitesini gözet.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "Ultra"
+          }
+        },
+        {
+          "id": "texture_filtering",
+          "label": "Texture Filtering",
+          "category": "graphics",
+          "description_tr": "Eğik yüzey netliği.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "mesh_quality",
+          "label": "Mesh Quality",
+          "category": "graphics",
+          "description_tr": "Uzak nesnelerin geometri ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "lighting_quality",
+          "label": "Lighting Quality",
+          "category": "graphics",
+          "description_tr": "Sahnedeki ışık işleme.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "effects_quality",
+          "label": "Effects Quality",
+          "category": "graphics",
+          "description_tr": "Patlama ve görsel efekt kalitesi.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "post_process_quality",
+          "label": "Post Process Quality",
+          "category": "graphics",
+          "description_tr": "Son işleme efektleri.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Low",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "shadow_quality",
+          "label": "Shadow Quality",
+          "category": "graphics",
+          "description_tr": "Gölge ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur",
+          "category": "graphics",
+          "description_tr": "Hareket bulanıklığı rekabetçi netliği azaltabilir.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "Off"
+          }
+        }
+      ],
+      "selectionPriority": 9,
+      "productFitScore": 5,
+      "productFitReason_tr": "yüksek yükte performans ve çoklu çözünürlük profili",
+      "menu_path": "Oyun içi Settings > Video / Graphics (dil ve sürüme göre değişebilir)",
+      "notes_tr": "Windows çözünürlük ve Hz ayarları Pixel Shift oyun profilinden ayrı yönetilir; burada oyun içi grafik menüsü seçenekleri gösterilir.",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 8,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "the-finals",
+      "name": "THE FINALS",
+      "aliases": [
+        "The Finals",
+        "FINALS"
+      ],
+      "edition": "PC",
+      "menu_path": "Ayarlar > Video / Grafik (oyun diline göre değişebilir)",
+      "profile_notes_tr": {
+        "competitive": "Görüntü netliği, düşük gecikme ve daha hafif efektler önceliklidir.",
+        "balanced": "Akıcılıkla görüntü kalitesi arasında başlangıç dengesi sunar.",
+        "quality": "Görselliği ön plana çıkarır; ekran kartı yükü artabilir."
+      },
+      "notes_tr": "Ray tracing ve render ölçeği ayrıca koşullu yönetilmelidir.",
+      "sources": [
+        {
+          "url": "https://www.thefinals.wiki/wiki/Settings",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://www.pcgamesn.com/the-finals/best-settings",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "view",
+          "label": "View Distance",
+          "category": "graphics",
+          "description_tr": "Uzak nesnelerin çizim mesafesi.",
+          "recommendations": {
+            "competitive": "High",
+            "balanced": "High",
+            "quality": "Epic"
+          }
+        },
+        {
+          "id": "aa",
+          "label": "Anti-Aliasing",
+          "category": "graphics",
+          "description_tr": "Kenar yumuşatma.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "shadows",
+          "label": "Shadows",
+          "category": "graphics",
+          "description_tr": "Gölge kalitesini etkiler.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "post",
+          "label": "Post-Processing",
+          "category": "graphics",
+          "description_tr": "Ekran sonrası efektler.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "textures",
+          "label": "Textures",
+          "category": "graphics",
+          "description_tr": "Kaplama kalitesi.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "Epic"
+          }
+        },
+        {
+          "id": "effects",
+          "label": "Effects",
+          "category": "graphics",
+          "description_tr": "Patlama ve yıkım efektlerinin ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "Epic"
+          }
+        },
+        {
+          "id": "gi",
+          "label": "Global Illumination Resolution",
+          "category": "graphics",
+          "description_tr": "Küresel aydınlatmanın çözünürlüğü.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        }
+      ],
+      "extra": {},
+      "guideStatus": "baseline_existing_settings",
+      "verificationNote_tr": "v1 içeriği aktarıldı; ayarların güncel oyun sürümü ve donanıma uygunluğu uygulama içi ölçümle doğrulanmadı.",
+      "selectionPriority": 10,
+      "productFitScore": 5,
+      "productFitReason_tr": "rekabetçi FPS ile görsel kalite dengesi",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 7,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "marvel-rivals",
+      "name": "Marvel Rivals",
+      "aliases": [
+        "MARVEL RIVALS"
+      ],
+      "edition": "PC",
+      "menu_path": "Ayarlar > Video / Grafik (oyun diline göre değişebilir)",
+      "profile_notes_tr": {
+        "competitive": "Görüntü netliği, düşük gecikme ve daha hafif efektler önceliklidir.",
+        "balanced": "Akıcılıkla görüntü kalitesi arasında başlangıç dengesi sunar.",
+        "quality": "Görselliği ön plana çıkarır; ekran kartı yükü artabilir."
+      },
+      "notes_tr": "Oyun içi güncellemelerle aydınlatma seçenekleri değişebilir.",
+      "sources": [
+        {
+          "url": "https://www.pcgamesn.com/marvel-rivals/best-settings",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://dotesports.com/marvel/news/the-best-graphics-settings-in-marvel-rivals",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "global",
+          "label": "Global Illumination",
+          "category": "graphics",
+          "description_tr": "Küresel aydınlatmayı değiştirir; Lumen ağır olabilir.",
+          "recommendations": {
+            "competitive": "SSGI – Low Quality",
+            "balanced": "SSGI – Low Quality",
+            "quality": "Lumen GI – High Quality"
+          }
+        },
+        {
+          "id": "reflection",
+          "label": "Reflection Quality",
+          "category": "graphics",
+          "description_tr": "Yansıma yöntemi.",
+          "recommendations": {
+            "competitive": "Screen Space Reflections",
+            "balanced": "Screen Space Reflections",
+            "quality": "Screen Space Reflections"
+          }
+        },
+        {
+          "id": "model",
+          "label": "Model Detail",
+          "category": "graphics",
+          "description_tr": "Karakter ve model ayrıntıları.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "shadow",
+          "label": "Shadow Detail",
+          "category": "graphics",
+          "description_tr": "Gölge ayrıntıları.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "texture",
+          "label": "Texture Detail",
+          "category": "graphics",
+          "description_tr": "Kaplama ayrıntıları.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "effects",
+          "label": "Effects Detail",
+          "category": "graphics",
+          "description_tr": "Yetenek ve patlama efektleri.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "post",
+          "label": "Post-Processing",
+          "category": "graphics",
+          "description_tr": "Ekran işleme efektleri.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        }
+      ],
+      "extra": {},
+      "guideStatus": "baseline_existing_settings",
+      "verificationNote_tr": "v1 içeriği aktarıldı; ayarların güncel oyun sürümü ve donanıma uygunluğu uygulama içi ölçümle doğrulanmadı.",
+      "selectionPriority": 11,
+      "productFitScore": 5,
+      "productFitReason_tr": "GPU yükü ve gecikme profilleri",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 7,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "overwatch2",
+      "name": "Overwatch 2",
+      "aliases": [
+        "Overwatch",
+        "OW2"
+      ],
+      "edition": "PC",
+      "menu_path": "Ayarlar > Video / Grafik (oyun diline göre değişebilir)",
+      "profile_notes_tr": {
+        "competitive": "Görüntü netliği, düşük gecikme ve daha hafif efektler önceliklidir.",
+        "balanced": "Akıcılıkla görüntü kalitesi arasında başlangıç dengesi sunar.",
+        "quality": "Görselliği ön plana çıkarır; ekran kartı yükü artabilir."
+      },
+      "notes_tr": "Overwatch 2 video menüsü oyun sürümüne göre değişebilir.",
+      "sources": [
+        {
+          "url": "https://prosettings.net/guides/overwatch-2-options/",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://us.forums.blizzard.com/en/overwatch/t/theyre-not-just-stutters-theyre-lockups/1028216",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "texture",
+          "label": "Texture Quality",
+          "category": "graphics",
+          "description_tr": "Doku netliğini ayarlar.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "High",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "filter",
+          "label": "Texture Filtering Quality",
+          "category": "graphics",
+          "description_tr": "Eğik yüzey doku filtresi.",
+          "recommendations": {
+            "competitive": "Low – 1X",
+            "balanced": "High – 4X",
+            "quality": "High – 16X"
+          }
+        },
+        {
+          "id": "fog",
+          "label": "Local Fog Detail",
+          "category": "graphics",
+          "description_tr": "Sis ve atmosferik yoğunluk.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "reflections",
+          "label": "Dynamic Reflections",
+          "category": "graphics",
+          "description_tr": "Hareketli yansımalar GPU maliyeti doğurur.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "shadow",
+          "label": "Shadow Detail",
+          "category": "graphics",
+          "description_tr": "Işık/gölge kalitesi.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "model",
+          "label": "Model Detail",
+          "category": "graphics",
+          "description_tr": "Karakter ve sahne model detayları.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "effects",
+          "label": "Effects Detail",
+          "category": "graphics",
+          "description_tr": "Yetenek/görsel efektlerin ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "ao",
+          "label": "Ambient Occlusion",
+          "category": "graphics",
+          "description_tr": "Temas gölgelerini artırır.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        }
+      ],
+      "extra": {},
+      "guideStatus": "baseline_existing_settings",
+      "verificationNote_tr": "v1 içeriği aktarıldı; ayarların güncel oyun sürümü ve donanıma uygunluğu uygulama içi ölçümle doğrulanmadı.",
+      "selectionPriority": 12,
+      "productFitScore": 5,
+      "productFitReason_tr": "yüksek Hz, düşük gecikme ve oyun penceresi profili",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 8,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "arc-raiders",
+      "name": "ARC Raiders",
+      "aliases": [],
+      "edition": "PC",
+      "guideStatus": "curated_menu_settings",
+      "verificationNote_tr": "Ayar adları dış kaynaklarla karşılaştırıldı; üç profilin sayısal/kalite değerleri Pixel Shift editoryal başlangıç önerisidir. Canlı oyun üzerinde bütün seçenek kombinasyonları test edilmedi.",
+      "profile_notes_tr": {
+        "competitive": "Akıcılık, kare zamanı tutarlılığı, düşük gecikme ve görünürlük odaklı başlangıç ayarları.",
+        "balanced": "Akıcılık ve görüntü netliğini birlikte gözeten başlangıç ayarları.",
+        "quality": "Donanım kapasitesi elverdiğinde görsel ayrıntıya öncelik veren başlangıç ayarları."
+      },
+      "sources": [
+        {
+          "url": "https://arcraiders.wiki/wiki/Settings",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://prosettings.net/guides/arc-raiders-settings/",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "view_distance",
+          "label": "View Distance",
+          "category": "graphics",
+          "description_tr": "Uzak sahne detaylarının görünürlüğü.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "Epic"
+          }
+        },
+        {
+          "id": "shadow_quality",
+          "label": "Shadow Quality",
+          "category": "graphics",
+          "description_tr": "Gölge ayrıntısı ve GPU işleme yükü.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "Epic"
+          }
+        },
+        {
+          "id": "texture_quality",
+          "label": "Texture Quality",
+          "category": "graphics",
+          "description_tr": "Yüzey kaplamalarının netliği.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "Epic"
+          }
+        },
+        {
+          "id": "effects_quality",
+          "label": "Effects Quality",
+          "category": "graphics",
+          "description_tr": "Çatışma ve çevre efektlerinin ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "Epic"
+          }
+        },
+        {
+          "id": "foliage_quality",
+          "label": "Foliage Quality",
+          "category": "graphics",
+          "description_tr": "Bitki örtüsü ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "Epic"
+          }
+        },
+        {
+          "id": "post_processing",
+          "label": "Post Processing",
+          "category": "graphics",
+          "description_tr": "Son işleme maliyeti.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "Epic"
+          }
+        },
+        {
+          "id": "reflections",
+          "label": "Reflections",
+          "category": "graphics",
+          "description_tr": "Yansımaların kalitesi.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "Epic"
+          }
+        },
+        {
+          "id": "nvidia_rtx_global_illumination",
+          "label": "NVIDIA RTX Global Illumination",
+          "category": "graphics",
+          "description_tr": "Dinamik küresel ışıklandırma çok daha maliyetlidir.",
+          "recommendations": {
+            "competitive": "Static",
+            "balanced": "Static",
+            "quality": "Dynamic"
+          }
+        }
+      ],
+      "selectionPriority": 13,
+      "productFitScore": 5,
+      "productFitReason_tr": "görünürlük/FPS dengesi ve yükseltme teknolojileri",
+      "menu_path": "Oyun içi Settings > Video / Graphics (dil ve sürüme göre değişebilir)",
+      "notes_tr": "Windows çözünürlük ve Hz ayarları Pixel Shift oyun profilinden ayrı yönetilir; burada oyun içi grafik menüsü seçenekleri gösterilir.",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 8,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "escape-from-tarkov",
+      "name": "Escape from Tarkov",
+      "aliases": [],
+      "edition": "PC",
+      "guideStatus": "curated_menu_settings",
+      "verificationNote_tr": "Ayar adları dış kaynaklarla karşılaştırıldı; üç profilin sayısal/kalite değerleri Pixel Shift editoryal başlangıç önerisidir. Canlı oyun üzerinde bütün seçenek kombinasyonları test edilmedi.",
+      "profile_notes_tr": {
+        "competitive": "Akıcılık, kare zamanı tutarlılığı, düşük gecikme ve görünürlük odaklı başlangıç ayarları.",
+        "balanced": "Akıcılık ve görüntü netliğini birlikte gözeten başlangıç ayarları.",
+        "quality": "Donanım kapasitesi elverdiğinde görsel ayrıntıya öncelik veren başlangıç ayarları."
+      },
+      "sources": [
+        {
+          "url": "https://lovec.wtf/en/tarkov-guides/graphics-settings-guide",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://tarkovkit.com/en/guides/beginner/best-settings",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "texture_quality",
+          "label": "Texture Quality",
+          "category": "graphics",
+          "description_tr": "VRAM yükü; yetersiz bellekle düşürülebilir.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "shadows_quality",
+          "label": "Shadows Quality",
+          "category": "graphics",
+          "description_tr": "Gölge maliyeti.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Low",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "object_lod_quality",
+          "label": "Object LOD Quality",
+          "category": "graphics",
+          "description_tr": "Uzak nesnelerin işlenme ayrıntısı.",
+          "recommendations": {
+            "competitive": "2",
+            "balanced": "2.5",
+            "quality": "3"
+          }
+        },
+        {
+          "id": "overall_visibility",
+          "label": "Overall Visibility",
+          "category": "graphics",
+          "description_tr": "Görüş uzaklığı ve CPU yükü.",
+          "recommendations": {
+            "competitive": "1000",
+            "balanced": "1500",
+            "quality": "2000"
+          }
+        },
+        {
+          "id": "hbao",
+          "label": "HBAO",
+          "category": "graphics",
+          "description_tr": "Ortam gölgeleri ve GPU maliyeti.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "Medium"
+          }
+        },
+        {
+          "id": "ssr",
+          "label": "SSR",
+          "category": "graphics",
+          "description_tr": "Ekran alanı yansımaları.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "Medium"
+          }
+        },
+        {
+          "id": "grass_shadows",
+          "label": "Grass Shadows",
+          "category": "graphics",
+          "description_tr": "Ot gölgeleri ek maliyet yaratır.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "z_blur",
+          "label": "Z-Blur",
+          "category": "graphics",
+          "description_tr": "Uzak alan bulanıklığı.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "Off"
+          }
+        },
+        {
+          "id": "chromatic_aberrations",
+          "label": "Chromatic Aberrations",
+          "category": "graphics",
+          "description_tr": "Renk saçılması; netlik tercihi.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "Off"
+          }
+        }
+      ],
+      "selectionPriority": 14,
+      "productFitScore": 5,
+      "productFitReason_tr": "ağır GPU/CPU yükü ve görünürlük ayarları",
+      "menu_path": "Oyun içi Settings > Video / Graphics (dil ve sürüme göre değişebilir)",
+      "notes_tr": "Windows çözünürlük ve Hz ayarları Pixel Shift oyun profilinden ayrı yönetilir; burada oyun içi grafik menüsü seçenekleri gösterilir.",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 9,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "rust",
+      "name": "Rust",
+      "aliases": [],
+      "edition": "PC",
+      "guideStatus": "curated_menu_settings",
+      "verificationNote_tr": "Ayar adları dış kaynaklarla karşılaştırıldı; üç profilin sayısal/kalite değerleri Pixel Shift editoryal başlangıç önerisidir. Canlı oyun üzerinde bütün seçenek kombinasyonları test edilmedi.",
+      "profile_notes_tr": {
+        "competitive": "Akıcılık, kare zamanı tutarlılığı, düşük gecikme ve görünürlük odaklı başlangıç ayarları.",
+        "balanced": "Akıcılık ve görüntü netliğini birlikte gözeten başlangıç ayarları.",
+        "quality": "Donanım kapasitesi elverdiğinde görsel ayrıntıya öncelik veren başlangıç ayarları."
+      },
+      "sources": [
+        {
+          "url": "https://www.spot.gs/en/rust/guides/rust-graphics-settings",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://rustmates.com/guides/best-rust-settings-and-fps-guide",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "graphics_quality",
+          "label": "Graphics Quality",
+          "category": "graphics",
+          "description_tr": "Genel kalite düzeyi; oyun sürümüne göre aralık değişebilir.",
+          "recommendations": {
+            "competitive": "2",
+            "balanced": "3",
+            "quality": "5"
+          }
+        },
+        {
+          "id": "shadow_quality",
+          "label": "Shadow Quality",
+          "category": "graphics",
+          "description_tr": "Gölge kalitesi.",
+          "recommendations": {
+            "competitive": "0",
+            "balanced": "1",
+            "quality": "3"
+          }
+        },
+        {
+          "id": "draw_distance",
+          "label": "Draw Distance",
+          "category": "graphics",
+          "description_tr": "Uzak çizim mesafesi; CPU ve GPU yükü.",
+          "recommendations": {
+            "competitive": "1500",
+            "balanced": "2000",
+            "quality": "2500"
+          }
+        },
+        {
+          "id": "water_quality",
+          "label": "Water Quality",
+          "category": "graphics",
+          "description_tr": "Su ayrıntısı ve yansıma maliyeti.",
+          "recommendations": {
+            "competitive": "0",
+            "balanced": "1",
+            "quality": "2"
+          }
+        },
+        {
+          "id": "water_reflections",
+          "label": "Water Reflections",
+          "category": "graphics",
+          "description_tr": "Su yansımalarının kalitesi.",
+          "recommendations": {
+            "competitive": "0",
+            "balanced": "1",
+            "quality": "2"
+          }
+        },
+        {
+          "id": "grass_displacement",
+          "label": "Grass Displacement",
+          "category": "graphics",
+          "description_tr": "Çimlerin fiziksel etkileşim animasyonu.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "grass_shadows",
+          "label": "Grass Shadows",
+          "category": "graphics",
+          "description_tr": "Çim gölgelerinin maliyeti.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur",
+          "category": "graphics",
+          "description_tr": "Netlik için kapalı tutulur.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "Off"
+          }
+        }
+      ],
+      "selectionPriority": 15,
+      "productFitScore": 5,
+      "productFitReason_tr": "değişken performans yükü ve FPS odaklı seçenekler",
+      "menu_path": "Oyun içi Settings > Video / Graphics (dil ve sürüme göre değişebilir)",
+      "notes_tr": "Windows çözünürlük ve Hz ayarları Pixel Shift oyun profilinden ayrı yönetilir; burada oyun içi grafik menüsü seçenekleri gösterilir.",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 8,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "hunt-showdown-1896",
+      "name": "Hunt: Showdown 1896",
+      "aliases": [],
+      "edition": "PC",
+      "guideStatus": "curated_menu_settings",
+      "verificationNote_tr": "Ayar adları dış kaynaklarla karşılaştırıldı; üç profilin sayısal/kalite değerleri Pixel Shift editoryal başlangıç önerisidir. Canlı oyun üzerinde bütün seçenek kombinasyonları test edilmedi.",
+      "profile_notes_tr": {
+        "competitive": "Akıcılık, kare zamanı tutarlılığı, düşük gecikme ve görünürlük odaklı başlangıç ayarları.",
+        "balanced": "Akıcılık ve görüntü netliğini birlikte gözeten başlangıç ayarları.",
+        "quality": "Donanım kapasitesi elverdiğinde görsel ayrıntıya öncelik veren başlangıç ayarları."
+      },
+      "sources": [
+        {
+          "url": "https://dontlag.com/games/hunt-showdown-1896",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://www.pcgamingwiki.com/wiki/Hunt:_Showdown_1896",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "texture_quality",
+          "label": "Texture Quality",
+          "category": "graphics",
+          "description_tr": "Kaplama netliği; VRAM ile ilişkilidir.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "Very High"
+          }
+        },
+        {
+          "id": "object_quality",
+          "label": "Object Quality",
+          "category": "graphics",
+          "description_tr": "Geometri ve sahne nesneleri.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "Very High"
+          }
+        },
+        {
+          "id": "lighting_quality",
+          "label": "Lighting Quality",
+          "category": "graphics",
+          "description_tr": "Işık işleme ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "shadow_quality",
+          "label": "Shadow Quality",
+          "category": "graphics",
+          "description_tr": "Gölge ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "shadow_filtering",
+          "label": "Shadow Filtering",
+          "category": "graphics",
+          "description_tr": "Gölgelerin kenar yumuşatma kalitesi.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "global_illumination",
+          "label": "Global Illumination",
+          "category": "graphics",
+          "description_tr": "Dolaylı aydınlatma.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "fog_quality",
+          "label": "Fog Quality",
+          "category": "graphics",
+          "description_tr": "Sis işlemenin maliyeti.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "vegetation_quality",
+          "label": "Vegetation Quality",
+          "category": "graphics",
+          "description_tr": "Bitki örtüsü ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        }
+      ],
+      "selectionPriority": 16,
+      "productFitScore": 5,
+      "productFitReason_tr": "düşük gecikme ve karanlık sahnelerde görünürlük",
+      "menu_path": "Oyun içi Settings > Video / Graphics (dil ve sürüme göre değişebilir)",
+      "notes_tr": "Windows çözünürlük ve Hz ayarları Pixel Shift oyun profilinden ayrı yönetilir; burada oyun içi grafik menüsü seçenekleri gösterilir.",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 8,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "deadlock",
+      "name": "Deadlock",
+      "aliases": [],
+      "edition": "PC",
+      "guideStatus": "curated_menu_settings",
+      "verificationNote_tr": "Ayar adları dış kaynaklarla karşılaştırıldı; üç profilin sayısal/kalite değerleri Pixel Shift editoryal başlangıç önerisidir. Canlı oyun üzerinde bütün seçenek kombinasyonları test edilmedi.",
+      "profile_notes_tr": {
+        "competitive": "Akıcılık, kare zamanı tutarlılığı, düşük gecikme ve görünürlük odaklı başlangıç ayarları.",
+        "balanced": "Akıcılık ve görüntü netliğini birlikte gözeten başlangıç ayarları.",
+        "quality": "Donanım kapasitesi elverdiğinde görsel ayrıntıya öncelik veren başlangıç ayarları."
+      },
+      "sources": [
+        {
+          "url": "https://prosettings.net/guides/deadlock-options/",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://senseos.gg/guides/deadlock/best-settings/",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "texture_quality",
+          "label": "Texture Quality",
+          "category": "graphics",
+          "description_tr": "Kaplama kalitesi ve ekran kartı belleği.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "shadow_quality",
+          "label": "Shadow Quality",
+          "category": "graphics",
+          "description_tr": "Gölge kalitesi.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "anti_aliasing",
+          "label": "Anti-Aliasing",
+          "category": "graphics",
+          "description_tr": "Kenar yumuşatma; bir miktar bulanıklık yaratabilir.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "FXAA",
+            "quality": "FXAA"
+          }
+        },
+        {
+          "id": "post_process_bloom",
+          "label": "Post Process Bloom",
+          "category": "graphics",
+          "description_tr": "Parlama efekti.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "ambient_occlusion",
+          "label": "Ambient Occlusion",
+          "category": "graphics",
+          "description_tr": "Ortam gölgeleri.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "v_sync",
+          "label": "V-Sync",
+          "category": "graphics",
+          "description_tr": "Yırtılmaya karşı seçenek; gecikme ekleyebilir.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "render_quality",
+          "label": "Render Quality",
+          "category": "graphics",
+          "description_tr": "Çözünürlüğün keskin kalmasını sağlar.",
+          "recommendations": {
+            "competitive": "100%",
+            "balanced": "100%",
+            "quality": "100%"
+          }
+        }
+      ],
+      "selectionPriority": 17,
+      "productFitScore": 4,
+      "productFitReason_tr": "rekabetçi performans ve çoklu ekran profili",
+      "menu_path": "Oyun içi Settings > Video / Graphics (dil ve sürüme göre değişebilir)",
+      "notes_tr": "Windows çözünürlük ve Hz ayarları Pixel Shift oyun profilinden ayrı yönetilir; burada oyun içi grafik menüsü seçenekleri gösterilir.",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 7,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "war-thunder",
+      "name": "War Thunder",
+      "aliases": [],
+      "edition": "PC",
+      "guideStatus": "curated_menu_settings",
+      "verificationNote_tr": "Ayar adları dış kaynaklarla karşılaştırıldı; üç profilin sayısal/kalite değerleri Pixel Shift editoryal başlangıç önerisidir. Canlı oyun üzerinde bütün seçenek kombinasyonları test edilmedi.",
+      "profile_notes_tr": {
+        "competitive": "Akıcılık, kare zamanı tutarlılığı, düşük gecikme ve görünürlük odaklı başlangıç ayarları.",
+        "balanced": "Akıcılık ve görüntü netliğini birlikte gözeten başlangıç ayarları.",
+        "quality": "Donanım kapasitesi elverdiğinde görsel ayrıntıya öncelik veren başlangıç ayarları."
+      },
+      "sources": [
+        {
+          "url": "https://settingsfor.games/games/war-thunder",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://dontlag.com/games/war-thunder",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "texture_quality",
+          "label": "Texture Quality",
+          "category": "graphics",
+          "description_tr": "Kaplama kalitesi.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "shadow_quality",
+          "label": "Shadow Quality",
+          "category": "graphics",
+          "description_tr": "Gölge maliyeti ve görünürlük.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "terrain_quality",
+          "label": "Terrain Quality",
+          "category": "graphics",
+          "description_tr": "Arazi ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "effects_quality",
+          "label": "Effects Quality",
+          "category": "graphics",
+          "description_tr": "Patlama ve efekt ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "ambient_occlusion",
+          "label": "Ambient Occlusion",
+          "category": "graphics",
+          "description_tr": "Temas gölgeleri.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "anti_aliasing",
+          "label": "Anti-Aliasing",
+          "category": "graphics",
+          "description_tr": "Kenar yumuşatma ve uzak hedef netliği.",
+          "recommendations": {
+            "competitive": "None",
+            "balanced": "FXAA",
+            "quality": "TAA"
+          }
+        },
+        {
+          "id": "ssaa",
+          "label": "SSAA",
+          "category": "graphics",
+          "description_tr": "Supersampling maliyetlidir; ayrı tercih edilmelidir.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "Off"
+          }
+        }
+      ],
+      "selectionPriority": 18,
+      "productFitScore": 4,
+      "productFitReason_tr": "yüksek Hz ve görüş netliği",
+      "menu_path": "Oyun içi Settings > Video / Graphics (dil ve sürüme göre değişebilir)",
+      "notes_tr": "Windows çözünürlük ve Hz ayarları Pixel Shift oyun profilinden ayrı yönetilir; burada oyun içi grafik menüsü seçenekleri gösterilir.",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 7,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "team-fortress-2",
+      "name": "Team Fortress 2",
+      "aliases": [],
+      "edition": "PC",
+      "guideStatus": "curated_menu_settings",
+      "verificationNote_tr": "Ayar adları dış kaynaklarla karşılaştırıldı; üç profilin sayısal/kalite değerleri Pixel Shift editoryal başlangıç önerisidir. Canlı oyun üzerinde bütün seçenek kombinasyonları test edilmedi.",
+      "profile_notes_tr": {
+        "competitive": "Akıcılık, kare zamanı tutarlılığı, düşük gecikme ve görünürlük odaklı başlangıç ayarları.",
+        "balanced": "Akıcılık ve görüntü netliğini birlikte gözeten başlangıç ayarları.",
+        "quality": "Donanım kapasitesi elverdiğinde görsel ayrıntıya öncelik veren başlangıç ayarları."
+      },
+      "sources": [
+        {
+          "url": "https://www.techy.how/tutorials/tf2-fps-boost",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "model_detail",
+          "label": "Model Detail",
+          "category": "graphics",
+          "description_tr": "Oyuncu ve eşya modeli ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "texture_detail",
+          "label": "Texture Detail",
+          "category": "graphics",
+          "description_tr": "Kaplama ayrıntısı.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "shader_detail",
+          "label": "Shader Detail",
+          "category": "graphics",
+          "description_tr": "Shader işlemleri.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "water_detail",
+          "label": "Water Detail",
+          "category": "graphics",
+          "description_tr": "Su yansımalarının kalitesi.",
+          "recommendations": {
+            "competitive": "Simple Reflections",
+            "balanced": "Reflect World",
+            "quality": "Reflect All"
+          }
+        },
+        {
+          "id": "shadow_detail",
+          "label": "Shadow Detail",
+          "category": "graphics",
+          "description_tr": "Gölge ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "antialiasing_mode",
+          "label": "Antialiasing Mode",
+          "category": "graphics",
+          "description_tr": "Kenar yumuşatma yükü.",
+          "recommendations": {
+            "competitive": "None",
+            "balanced": "2x MSAA",
+            "quality": "4x MSAA"
+          }
+        },
+        {
+          "id": "multicore_rendering",
+          "label": "Multicore Rendering",
+          "category": "graphics",
+          "description_tr": "Desteklenen sistemlerde çok çekirdek kullanımına yardımcı olur.",
+          "recommendations": {
+            "competitive": "Enabled",
+            "balanced": "Enabled",
+            "quality": "Enabled"
+          }
+        },
+        {
+          "id": "wait_for_vertical_sync",
+          "label": "Wait for Vertical Sync",
+          "category": "graphics",
+          "description_tr": "Giriş gecikmesini azaltmak için kapalı.",
+          "recommendations": {
+            "competitive": "Disabled",
+            "balanced": "Disabled",
+            "quality": "Disabled"
+          }
+        }
+      ],
+      "selectionPriority": 19,
+      "productFitScore": 4,
+      "productFitReason_tr": "düşük çözünürlük ve FPS odaklı kurulumlar",
+      "menu_path": "Oyun içi Settings > Video / Graphics (dil ve sürüme göre değişebilir)",
+      "notes_tr": "Windows çözünürlük ve Hz ayarları Pixel Shift oyun profilinden ayrı yönetilir; burada oyun içi grafik menüsü seçenekleri gösterilir.",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 8,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "rocket-league",
+      "name": "Rocket League",
+      "aliases": [
+        "RL"
+      ],
+      "edition": "PC",
+      "menu_path": "Oyun içi Settings > Video / Graphics (dil ve sürüme göre değişebilir)",
+      "profile_notes_tr": {
+        "competitive": "Akıcılık, kare zamanı tutarlılığı, düşük gecikme ve görünürlük odaklı başlangıç ayarları.",
+        "balanced": "Akıcılık ve görüntü netliğini birlikte gözeten başlangıç ayarları.",
+        "quality": "Donanım kapasitesi elverdiğinde görsel ayrıntıya öncelik veren başlangıç ayarları."
+      },
+      "notes_tr": "Windows çözünürlük ve Hz ayarları Pixel Shift oyun profilinden ayrı yönetilir; burada oyun içi grafik menüsü seçenekleri gösterilir.",
+      "sources": [
+        {
+          "url": "https://www.epicgames.com/help/c-37599050/c-39065013/a20386380",
+          "kind": "official_or_community_menu_reference"
+        },
+        {
+          "url": "https://xp.gg/news/best-rocket-league-settings/",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "render_quality",
+          "label": "Render Quality",
+          "category": "graphics",
+          "description_tr": "Aracın ve topun netliğini korumak için doğal görüntü.",
+          "recommendations": {
+            "competitive": "High Quality",
+            "balanced": "High Quality",
+            "quality": "High Quality"
+          }
+        },
+        {
+          "id": "world_detail",
+          "label": "World Detail",
+          "category": "graphics",
+          "description_tr": "Arena çevre ayrıntısı.",
+          "recommendations": {
+            "competitive": "Performance",
+            "balanced": "Quality",
+            "quality": "High Quality"
+          }
+        },
+        {
+          "id": "particle_detail",
+          "label": "Particle Detail",
+          "category": "graphics",
+          "description_tr": "Patlama ve partikül işleme.",
+          "recommendations": {
+            "competitive": "Performance",
+            "balanced": "Quality",
+            "quality": "High Quality"
+          }
+        },
+        {
+          "id": "high_quality_shaders",
+          "label": "High Quality Shaders",
+          "category": "graphics",
+          "description_tr": "Ek yüzey shader efektleri.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "dynamic_shadows",
+          "label": "Dynamic Shadows",
+          "category": "graphics",
+          "description_tr": "Dinamik gölgeler.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "ambient_occlusion",
+          "label": "Ambient Occlusion",
+          "category": "graphics",
+          "description_tr": "Ortam gölgeleri.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur",
+          "category": "graphics",
+          "description_tr": "Hızlı oynanışta netlik.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "Off"
+          }
+        },
+        {
+          "id": "vertical_sync",
+          "label": "Vertical Sync",
+          "category": "graphics",
+          "description_tr": "Giriş gecikmesini azaltma.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "Off"
+          }
+        }
+      ],
+      "extra": {},
+      "guideStatus": "curated_menu_settings",
+      "verificationNote_tr": "Ayar adları dış kaynaklarla karşılaştırıldı; üç profilin sayısal/kalite değerleri Pixel Shift editoryal başlangıç önerisidir. Canlı oyun üzerinde bütün seçenek kombinasyonları test edilmedi.",
+      "selectionPriority": 20,
+      "productFitScore": 4,
+      "productFitReason_tr": "yüksek Hz ve düşük gecikme",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 8,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "league-of-legends",
+      "name": "League of Legends",
+      "aliases": [
+        "LoL",
+        "League"
+      ],
+      "edition": "PC",
+      "menu_path": "Oyun içi Settings > Video / Graphics (dil ve sürüme göre değişebilir)",
+      "profile_notes_tr": {
+        "competitive": "Akıcılık, kare zamanı tutarlılığı, düşük gecikme ve görünürlük odaklı başlangıç ayarları.",
+        "balanced": "Akıcılık ve görüntü netliğini birlikte gözeten başlangıç ayarları.",
+        "quality": "Donanım kapasitesi elverdiğinde görsel ayrıntıya öncelik veren başlangıç ayarları."
+      },
+      "notes_tr": "Windows çözünürlük ve Hz ayarları Pixel Shift oyun profilinden ayrı yönetilir; burada oyun içi grafik menüsü seçenekleri gösterilir.",
+      "sources": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Settings",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://support.riotgames.com/en-us/riot/performance/optimize-graphics-settings-for-better-fps-windows-and-mac",
+          "kind": "official_or_community_menu_reference"
+        }
+      ],
+      "settings": [
+        {
+          "id": "character_quality",
+          "label": "Character Quality",
+          "category": "graphics",
+          "description_tr": "Şampiyon model ayrıntısı.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "Very High"
+          }
+        },
+        {
+          "id": "environment_quality",
+          "label": "Environment Quality",
+          "category": "graphics",
+          "description_tr": "Harita çevresi ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "Very High"
+          }
+        },
+        {
+          "id": "effects_quality",
+          "label": "Effects Quality",
+          "category": "graphics",
+          "description_tr": "Yetenek efekt ayrıntısı; takım savaşlarında maliyetlidir.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "Very High"
+          }
+        },
+        {
+          "id": "shadow_quality",
+          "label": "Shadow Quality",
+          "category": "graphics",
+          "description_tr": "Gölge görünürlüğü.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Low",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "anti_aliasing",
+          "label": "Anti-Aliasing",
+          "category": "graphics",
+          "description_tr": "Kenar yumuşatma.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "On",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "wait_for_vertical_sync",
+          "label": "Wait for Vertical Sync",
+          "category": "graphics",
+          "description_tr": "Gecikme ve kare sınırlarını yönetme.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "Off"
+          }
+        }
+      ],
+      "extra": {},
+      "guideStatus": "curated_menu_settings",
+      "verificationNote_tr": "Ayar adları dış kaynaklarla karşılaştırıldı; üç profilin sayısal/kalite değerleri Pixel Shift editoryal başlangıç önerisidir. Canlı oyun üzerinde bütün seçenek kombinasyonları test edilmedi.",
+      "selectionPriority": 21,
+      "productFitScore": 4,
+      "productFitReason_tr": "oyun/istemci penceresi ve masaüstüne dönüş",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 6,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "dota2",
+      "name": "Dota 2",
+      "aliases": [
+        "DOTA 2",
+        "Dota"
+      ],
+      "edition": "PC",
+      "menu_path": "Oyun içi Settings > Video / Graphics (dil ve sürüme göre değişebilir)",
+      "profile_notes_tr": {
+        "competitive": "Akıcılık, kare zamanı tutarlılığı, düşük gecikme ve görünürlük odaklı başlangıç ayarları.",
+        "balanced": "Akıcılık ve görüntü netliğini birlikte gözeten başlangıç ayarları.",
+        "quality": "Donanım kapasitesi elverdiğinde görsel ayrıntıya öncelik veren başlangıç ayarları."
+      },
+      "notes_tr": "Windows çözünürlük ve Hz ayarları Pixel Shift oyun profilinden ayrı yönetilir; burada oyun içi grafik menüsü seçenekleri gösterilir.",
+      "sources": [
+        {
+          "url": "https://liquipedia.net/dota2/Game_Settings",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://prosettings.net/guides/dota-2-options/",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "texture_quality",
+          "label": "Texture Quality",
+          "category": "graphics",
+          "description_tr": "Kaplama kalitesi.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "effects_quality",
+          "label": "Effects Quality",
+          "category": "graphics",
+          "description_tr": "Büyü ve savaş efektleri.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "shadow_quality",
+          "label": "Shadow Quality",
+          "category": "graphics",
+          "description_tr": "Gölge ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "compute_shaders",
+          "label": "Compute Shaders",
+          "category": "graphics",
+          "description_tr": "Uyumlu API üzerinde GPU hesaplamalarına yardım edebilir.",
+          "recommendations": {
+            "competitive": "On",
+            "balanced": "On",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "anti_aliasing",
+          "label": "Anti-Aliasing",
+          "category": "graphics",
+          "description_tr": "Kenar yumuşatma.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "On",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "vsync",
+          "label": "VSync",
+          "category": "graphics",
+          "description_tr": "Giriş gecikmesi için kapalı.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "Off"
+          }
+        }
+      ],
+      "extra": {},
+      "guideStatus": "curated_menu_settings",
+      "verificationNote_tr": "Ayar adları dış kaynaklarla karşılaştırıldı; üç profilin sayısal/kalite değerleri Pixel Shift editoryal başlangıç önerisidir. Canlı oyun üzerinde bütün seçenek kombinasyonları test edilmedi.",
+      "selectionPriority": 22,
+      "productFitScore": 4,
+      "productFitReason_tr": "oyun/masaüstü ekran modu ve arayüz ölçeği",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 6,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "destiny-2",
+      "name": "Destiny 2",
+      "aliases": [],
+      "edition": "PC",
+      "guideStatus": "curated_menu_settings",
+      "verificationNote_tr": "Ayar adları dış kaynaklarla karşılaştırıldı; üç profilin sayısal/kalite değerleri Pixel Shift editoryal başlangıç önerisidir. Canlı oyun üzerinde bütün seçenek kombinasyonları test edilmedi.",
+      "profile_notes_tr": {
+        "competitive": "Akıcılık, kare zamanı tutarlılığı, düşük gecikme ve görünürlük odaklı başlangıç ayarları.",
+        "balanced": "Akıcılık ve görüntü netliğini birlikte gözeten başlangıç ayarları.",
+        "quality": "Donanım kapasitesi elverdiğinde görsel ayrıntıya öncelik veren başlangıç ayarları."
+      },
+      "sources": [
+        {
+          "url": "https://www.nvidia.com/en-us/geforce/news/destiny-2-pc-graphics-and-performance-guide/",
+          "kind": "official_or_community_menu_reference"
+        },
+        {
+          "url": "https://www.pcgamesn.com/destiny-2/best-settings-performance-benchmarks",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "texture_quality",
+          "label": "Texture Quality",
+          "category": "graphics",
+          "description_tr": "Kaplama ayrıntısı ve VRAM kullanımı.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "Highest"
+          }
+        },
+        {
+          "id": "shadow_quality",
+          "label": "Shadow Quality",
+          "category": "graphics",
+          "description_tr": "Gölgeler önemli performans maliyeti yaratır.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "Highest"
+          }
+        },
+        {
+          "id": "texture_anisotropy",
+          "label": "Texture Anisotropy",
+          "category": "graphics",
+          "description_tr": "Eğik yüzeylerde kaplama netliği.",
+          "recommendations": {
+            "competitive": "4x",
+            "balanced": "8x",
+            "quality": "16x"
+          }
+        },
+        {
+          "id": "screen_space_ambient_occlusion",
+          "label": "Screen Space Ambient Occlusion",
+          "category": "graphics",
+          "description_tr": "Ortam gölgesi; 3DAO daha maliyetli.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "HDAO",
+            "quality": "3DAO"
+          }
+        },
+        {
+          "id": "depth_of_field",
+          "label": "Depth of Field",
+          "category": "graphics",
+          "description_tr": "Odak alanı dışı bulanıklık.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Low",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur",
+          "category": "graphics",
+          "description_tr": "Hareket netliği tercihidir.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "Off"
+          }
+        },
+        {
+          "id": "foliage_detail_distance",
+          "label": "Foliage Detail Distance",
+          "category": "graphics",
+          "description_tr": "Bitki örtüsü ayrıntısının görünme mesafesi.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "chromatic_aberration",
+          "label": "Chromatic Aberration",
+          "category": "graphics",
+          "description_tr": "Netlik için kapalı.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "Off"
+          }
+        }
+      ],
+      "selectionPriority": 23,
+      "productFitScore": 4,
+      "productFitReason_tr": "rekabetçi ve kalite modları arasında profil",
+      "menu_path": "Oyun içi Settings > Video / Graphics (dil ve sürüme göre değişebilir)",
+      "notes_tr": "Windows çözünürlük ve Hz ayarları Pixel Shift oyun profilinden ayrı yönetilir; burada oyun içi grafik menüsü seçenekleri gösterilir.",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 8,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "path-of-exile-2",
+      "name": "Path of Exile 2",
+      "aliases": [],
+      "edition": "PC",
+      "guideStatus": "curated_menu_settings",
+      "verificationNote_tr": "Ayar adları dış kaynaklarla karşılaştırıldı; üç profilin sayısal/kalite değerleri Pixel Shift editoryal başlangıç önerisidir. Canlı oyun üzerinde bütün seçenek kombinasyonları test edilmedi.",
+      "profile_notes_tr": {
+        "competitive": "Akıcılık, kare zamanı tutarlılığı, düşük gecikme ve görünürlük odaklı başlangıç ayarları.",
+        "balanced": "Akıcılık ve görüntü netliğini birlikte gözeten başlangıç ayarları.",
+        "quality": "Donanım kapasitesi elverdiğinde görsel ayrıntıya öncelik veren başlangıç ayarları."
+      },
+      "sources": [
+        {
+          "url": "https://www.destructoid.com/best-path-of-exile-2-1-0-graphics-settings-for-no-lag-and-max-fps/",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://www.pcgamesn.com/path-of-exile-2/best-settings-pc",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "texture_quality",
+          "label": "Texture Quality",
+          "category": "graphics",
+          "description_tr": "VRAM düzeyine göre kaplama ayrıntısı.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "lighting",
+          "label": "Lighting",
+          "category": "graphics",
+          "description_tr": "Küresel aydınlatma maliyetlidir.",
+          "recommendations": {
+            "competitive": "Shadows",
+            "balanced": "Shadows",
+            "quality": "Shadows + Global Illumination"
+          }
+        },
+        {
+          "id": "shadow_gi_quality",
+          "label": "Shadow + GI Quality",
+          "category": "graphics",
+          "description_tr": "Seçili aydınlatma modunun kalitesi.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "sun_shadow_quality",
+          "label": "Sun Shadow Quality",
+          "category": "graphics",
+          "description_tr": "Güneş gölgelerinin kalitesi.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "number_of_lights",
+          "label": "Number of Lights",
+          "category": "graphics",
+          "description_tr": "Sahnede dinamik ışık sayısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "water_detail_level",
+          "label": "Water Detail Level",
+          "category": "graphics",
+          "description_tr": "Su detayının kalitesi.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "engine_multithreading",
+          "label": "Engine Multithreading",
+          "category": "graphics",
+          "description_tr": "CPU çok çekirdek kullanımı.",
+          "recommendations": {
+            "competitive": "Enabled",
+            "balanced": "Enabled",
+            "quality": "Enabled"
+          }
+        }
+      ],
+      "selectionPriority": 24,
+      "productFitScore": 4,
+      "productFitReason_tr": "yoğun efektlerde performans ayarları",
+      "menu_path": "Oyun içi Settings > Video / Graphics (dil ve sürüme göre değişebilir)",
+      "notes_tr": "Windows çözünürlük ve Hz ayarları Pixel Shift oyun profilinden ayrı yönetilir; burada oyun içi grafik menüsü seçenekleri gösterilir.",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 7,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "warframe",
+      "name": "Warframe",
+      "aliases": [],
+      "edition": "PC",
+      "guideStatus": "curated_menu_settings",
+      "verificationNote_tr": "Ayar adları dış kaynaklarla karşılaştırıldı; üç profilin sayısal/kalite değerleri Pixel Shift editoryal başlangıç önerisidir. Canlı oyun üzerinde bütün seçenek kombinasyonları test edilmedi.",
+      "profile_notes_tr": {
+        "competitive": "Akıcılık, kare zamanı tutarlılığı, düşük gecikme ve görünürlük odaklı başlangıç ayarları.",
+        "balanced": "Akıcılık ve görüntü netliğini birlikte gözeten başlangıç ayarları.",
+        "quality": "Donanım kapasitesi elverdiğinde görsel ayrıntıya öncelik veren başlangıç ayarları."
+      },
+      "sources": [
+        {
+          "url": "https://wiki.warframe.com/w/Settings",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://warframe.today/best-warframe-settings-for-fps/",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "texture_memory",
+          "label": "Texture Memory",
+          "category": "graphics",
+          "description_tr": "Kaplama bellek tahsisi; VRAM ihtiyacı.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "shadow_quality",
+          "label": "Shadow Quality",
+          "category": "graphics",
+          "description_tr": "Gölge maliyeti.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "ambient_occlusion",
+          "label": "Ambient Occlusion",
+          "category": "graphics",
+          "description_tr": "Ortam gölgeleri.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "On",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "volumetric_lighting",
+          "label": "Volumetric Lighting",
+          "category": "graphics",
+          "description_tr": "Işık huzmeleri ve hacimsel efektler.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "dynamic_lighting",
+          "label": "Dynamic Lighting",
+          "category": "graphics",
+          "description_tr": "Sahnedeki dinamik aydınlatma.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "On",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "depth_of_field",
+          "label": "Depth of Field",
+          "category": "graphics",
+          "description_tr": "Sinematik alan derinliği.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur",
+          "category": "graphics",
+          "description_tr": "Hızlı hareketlerde netlik.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "Off"
+          }
+        }
+      ],
+      "selectionPriority": 25,
+      "productFitScore": 4,
+      "productFitReason_tr": "çoklu efekt yoğunluğu ve FPS profilleri",
+      "menu_path": "Oyun içi Settings > Video / Graphics (dil ve sürüme göre değişebilir)",
+      "notes_tr": "Windows çözünürlük ve Hz ayarları Pixel Shift oyun profilinden ayrı yönetilir; burada oyun içi grafik menüsü seçenekleri gösterilir.",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 7,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "helldivers-2",
+      "name": "HELLDIVERS 2",
+      "aliases": [],
+      "edition": "PC",
+      "guideStatus": "curated_menu_settings",
+      "verificationNote_tr": "Ayar adları dış kaynaklarla karşılaştırıldı; üç profilin sayısal/kalite değerleri Pixel Shift editoryal başlangıç önerisidir. Canlı oyun üzerinde bütün seçenek kombinasyonları test edilmedi.",
+      "profile_notes_tr": {
+        "competitive": "Akıcılık, kare zamanı tutarlılığı, düşük gecikme ve görünürlük odaklı başlangıç ayarları.",
+        "balanced": "Akıcılık ve görüntü netliğini birlikte gözeten başlangıç ayarları.",
+        "quality": "Donanım kapasitesi elverdiğinde görsel ayrıntıya öncelik veren başlangıç ayarları."
+      },
+      "sources": [
+        {
+          "url": "https://helldivers.wiki.gg/wiki/User_Settings_Config_FPS_Optimization",
+          "kind": "official_or_community_menu_reference"
+        },
+        {
+          "url": "https://dontlag.com/games/helldivers-2",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "texture_quality",
+          "label": "Texture Quality",
+          "category": "graphics",
+          "description_tr": "Kaplama ve VRAM ihtiyacı.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "Ultra"
+          }
+        },
+        {
+          "id": "object_detail_quality",
+          "label": "Object Detail Quality",
+          "category": "graphics",
+          "description_tr": "Nesne ayrıntısı.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "Ultra"
+          }
+        },
+        {
+          "id": "render_distance",
+          "label": "Render Distance",
+          "category": "graphics",
+          "description_tr": "Uzak nesne görüntüsü.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "Ultra"
+          }
+        },
+        {
+          "id": "shadow_quality",
+          "label": "Shadow Quality",
+          "category": "graphics",
+          "description_tr": "Gölge ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "particle_quality",
+          "label": "Particle Quality",
+          "category": "graphics",
+          "description_tr": "Yoğun çatışma partikülleri.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "volumetric_fog_quality",
+          "label": "Volumetric Fog Quality",
+          "category": "graphics",
+          "description_tr": "Hacimsel sis.",
+          "recommendations": {
+            "competitive": "Lowest",
+            "balanced": "Low",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "volumetric_cloud_quality",
+          "label": "Volumetric Cloud Quality",
+          "category": "graphics",
+          "description_tr": "Bulut işleme.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "reflection_quality",
+          "label": "Reflection Quality",
+          "category": "graphics",
+          "description_tr": "Yansıma kalitesi.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "render_scale",
+          "label": "Render Scale",
+          "category": "graphics",
+          "description_tr": "Görüntü keskinliğini korumak için doğal ölçek.",
+          "recommendations": {
+            "competitive": "Native",
+            "balanced": "Native",
+            "quality": "Native"
+          }
+        }
+      ],
+      "selectionPriority": 26,
+      "productFitScore": 4,
+      "productFitReason_tr": "yüksek GPU yükü ve upscaling seçenekleri",
+      "menu_path": "Oyun içi Settings > Video / Graphics (dil ve sürüme göre değişebilir)",
+      "notes_tr": "Windows çözünürlük ve Hz ayarları Pixel Shift oyun profilinden ayrı yönetilir; burada oyun içi grafik menüsü seçenekleri gösterilir.",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 9,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "naraka-bladepoint",
+      "name": "NARAKA: BLADEPOINT",
+      "aliases": [],
+      "edition": "PC",
+      "guideStatus": "curated_menu_settings",
+      "verificationNote_tr": "Ayar adları dış kaynaklarla karşılaştırıldı; üç profilin sayısal/kalite değerleri Pixel Shift editoryal başlangıç önerisidir. Canlı oyun üzerinde bütün seçenek kombinasyonları test edilmedi.",
+      "profile_notes_tr": {
+        "competitive": "Akıcılık, kare zamanı tutarlılığı, düşük gecikme ve görünürlük odaklı başlangıç ayarları.",
+        "balanced": "Akıcılık ve görüntü netliğini birlikte gözeten başlangıç ayarları.",
+        "quality": "Donanım kapasitesi elverdiğinde görsel ayrıntıya öncelik veren başlangıç ayarları."
+      },
+      "sources": [
+        {
+          "url": "https://old.naraka.wiki/en/Graphic-Settings",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://www.nvidia.com/en-us/geforce/news/gfecnt/20218/naraka-bladepoint-nvidia-dlss-reflex-out-now-worldwide/",
+          "kind": "official_or_community_menu_reference"
+        }
+      ],
+      "settings": [
+        {
+          "id": "modelling_accuracy",
+          "label": "Modelling Accuracy",
+          "category": "graphics",
+          "description_tr": "Model geometri ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "tessellation",
+          "label": "Tessellation",
+          "category": "graphics",
+          "description_tr": "Geometri yüzey ayrıntısı.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "effects",
+          "label": "Effects",
+          "category": "graphics",
+          "description_tr": "Büyü ve dövüş efektleri.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "textures",
+          "label": "Textures",
+          "category": "graphics",
+          "description_tr": "Kaplama ayrıntısı ve VRAM.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "shadows",
+          "label": "Shadows",
+          "category": "graphics",
+          "description_tr": "Gölge maliyeti.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "volumetric_lighting",
+          "label": "Volumetric Lighting",
+          "category": "graphics",
+          "description_tr": "Hacimsel ışık maliyeti.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "ambient_occlusion",
+          "label": "Ambient Occlusion",
+          "category": "graphics",
+          "description_tr": "Ortam gölgeleri.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "screen_space_reflections",
+          "label": "Screen Space Reflections",
+          "category": "graphics",
+          "description_tr": "Yansımaların maliyeti.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur",
+          "category": "graphics",
+          "description_tr": "Hareket netliği.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "Off"
+          }
+        }
+      ],
+      "selectionPriority": 27,
+      "productFitScore": 4,
+      "productFitReason_tr": "rekabetçi kare hızı ve görsel netlik",
+      "menu_path": "Oyun içi Settings > Video / Graphics (dil ve sürüme göre değişebilir)",
+      "notes_tr": "Windows çözünürlük ve Hz ayarları Pixel Shift oyun profilinden ayrı yönetilir; burada oyun içi grafik menüsü seçenekleri gösterilir.",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 9,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "dayz",
+      "name": "DayZ",
+      "aliases": [],
+      "edition": "PC",
+      "guideStatus": "curated_menu_settings",
+      "verificationNote_tr": "Ayar adları dış kaynaklarla karşılaştırıldı; üç profilin sayısal/kalite değerleri Pixel Shift editoryal başlangıç önerisidir. Canlı oyun üzerinde bütün seçenek kombinasyonları test edilmedi.",
+      "profile_notes_tr": {
+        "competitive": "Akıcılık, kare zamanı tutarlılığı, düşük gecikme ve görünürlük odaklı başlangıç ayarları.",
+        "balanced": "Akıcılık ve görüntü netliğini birlikte gözeten başlangıç ayarları.",
+        "quality": "Donanım kapasitesi elverdiğinde görsel ayrıntıya öncelik veren başlangıç ayarları."
+      },
+      "sources": [
+        {
+          "url": "https://dayz.wiki.gg/wiki/Settings",
+          "kind": "official_or_community_menu_reference"
+        },
+        {
+          "url": "https://fragforge.app/games/dayz/settings",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "object_detail",
+          "label": "Object Detail",
+          "category": "graphics",
+          "description_tr": "Uzak nesne LOD yükü.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "terrain_detail",
+          "label": "Terrain Detail",
+          "category": "graphics",
+          "description_tr": "Arazi işleme kalitesi.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "texture_detail",
+          "label": "Texture Detail",
+          "category": "graphics",
+          "description_tr": "Kaplama kalitesi.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "Extreme"
+          }
+        },
+        {
+          "id": "shadow_detail",
+          "label": "Shadow Detail",
+          "category": "graphics",
+          "description_tr": "Gölgelerin çizim mesafesi ve kalitesi.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "terrain_surface_detail",
+          "label": "Terrain Surface Detail",
+          "category": "graphics",
+          "description_tr": "Arazi yüzeyinin geometri ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "hardware_antialiasing",
+          "label": "Hardware Antialiasing",
+          "category": "graphics",
+          "description_tr": "Kenar yumuşatma maliyeti.",
+          "recommendations": {
+            "competitive": "Disabled",
+            "balanced": "2x MSAA",
+            "quality": "4x MSAA"
+          }
+        },
+        {
+          "id": "ambient_occlusion",
+          "label": "Ambient Occlusion",
+          "category": "graphics",
+          "description_tr": "Ortam gölgeleri.",
+          "recommendations": {
+            "competitive": "Disabled",
+            "balanced": "Low",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "postprocess_antialiasing",
+          "label": "Postprocess Antialiasing",
+          "category": "graphics",
+          "description_tr": "Kenar yumuşatma / netlik tercihi.",
+          "recommendations": {
+            "competitive": "Disabled",
+            "balanced": "Low",
+            "quality": "High"
+          }
+        }
+      ],
+      "selectionPriority": 28,
+      "productFitScore": 4,
+      "productFitReason_tr": "görüş mesafesi ve değişken performans",
+      "menu_path": "Oyun içi Settings > Video / Graphics (dil ve sürüme göre değişebilir)",
+      "notes_tr": "Windows çözünürlük ve Hz ayarları Pixel Shift oyun profilinden ayrı yönetilir; burada oyun içi grafik menüsü seçenekleri gösterilir.",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 8,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "iracing",
+      "name": "iRacing",
+      "aliases": [],
+      "edition": "PC",
+      "guideStatus": "curated_menu_settings",
+      "verificationNote_tr": "Ayar adları dış kaynaklarla karşılaştırıldı; üç profilin sayısal/kalite değerleri Pixel Shift editoryal başlangıç önerisidir. Canlı oyun üzerinde bütün seçenek kombinasyonları test edilmedi.",
+      "profile_notes_tr": {
+        "competitive": "Akıcılık, kare zamanı tutarlılığı, düşük gecikme ve görünürlük odaklı başlangıç ayarları.",
+        "balanced": "Akıcılık ve görüntü netliğini birlikte gözeten başlangıç ayarları.",
+        "quality": "Donanım kapasitesi elverdiğinde görsel ayrıntıya öncelik veren başlangıç ayarları."
+      },
+      "sources": [
+        {
+          "url": "https://support.iracing.com/support/solutions/articles/31000168572-iracing-setup-a-beginner-s-guide-on-how-to-get-started",
+          "kind": "official_or_community_menu_reference"
+        },
+        {
+          "url": "https://simsightline.com/iracing-graphics-settings/",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "shader_quality",
+          "label": "Shader Quality",
+          "category": "graphics",
+          "description_tr": "Genel gölgelendirme kalitesi.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "Ultra"
+          }
+        },
+        {
+          "id": "shadow_maps",
+          "label": "Shadow Maps",
+          "category": "graphics",
+          "description_tr": "Dinamik gölge haritalarının maliyeti.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "On",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "dynamic_objects",
+          "label": "Dynamic Objects",
+          "category": "graphics",
+          "description_tr": "Hareketli nesnelerde dinamik gölgeler.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "higher_detail_in_mirrors",
+          "label": "Higher Detail in Mirrors",
+          "category": "graphics",
+          "description_tr": "Aynalardaki detay; maliyetli olabilir.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "Off",
+            "quality": "On"
+          }
+        },
+        {
+          "id": "cockpit_mirrors",
+          "label": "Cockpit Mirrors",
+          "category": "graphics",
+          "description_tr": "Kokpit aynası sayısı.",
+          "recommendations": {
+            "competitive": "Off",
+            "balanced": "2",
+            "quality": "4"
+          }
+        },
+        {
+          "id": "particles",
+          "label": "Particles",
+          "category": "graphics",
+          "description_tr": "Duman ve toz parçacıkları.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "grandstands",
+          "label": "Grandstands",
+          "category": "graphics",
+          "description_tr": "Tribün geometri ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "crowds",
+          "label": "Crowds",
+          "category": "graphics",
+          "description_tr": "Seyirci ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        }
+      ],
+      "selectionPriority": 29,
+      "productFitScore": 4,
+      "productFitReason_tr": "çoklu monitör, Hz ve yarış profilleri",
+      "menu_path": "Oyun içi Settings > Video / Graphics (dil ve sürüme göre değişebilir)",
+      "notes_tr": "Windows çözünürlük ve Hz ayarları Pixel Shift oyun profilinden ayrı yönetilir; burada oyun içi grafik menüsü seçenekleri gösterilir.",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 8,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    },
+    {
+      "id": "assetto-corsa-competizione",
+      "name": "Assetto Corsa Competizione",
+      "aliases": [],
+      "edition": "PC",
+      "guideStatus": "curated_menu_settings",
+      "verificationNote_tr": "Ayar adları dış kaynaklarla karşılaştırıldı; üç profilin sayısal/kalite değerleri Pixel Shift editoryal başlangıç önerisidir. Canlı oyun üzerinde bütün seçenek kombinasyonları test edilmedi.",
+      "profile_notes_tr": {
+        "competitive": "Akıcılık, kare zamanı tutarlılığı, düşük gecikme ve görünürlük odaklı başlangıç ayarları.",
+        "balanced": "Akıcılık ve görüntü netliğini birlikte gözeten başlangıç ayarları.",
+        "quality": "Donanım kapasitesi elverdiğinde görsel ayrıntıya öncelik veren başlangıç ayarları."
+      },
+      "sources": [
+        {
+          "url": "https://unitedcorsa.com/en-gb/learn/assetto-corsa-competizione/game-settings",
+          "kind": "community_or_guide"
+        },
+        {
+          "url": "https://www.clippingpoint.gg/posts/acc-graphics-settings/",
+          "kind": "community_or_guide"
+        }
+      ],
+      "settings": [
+        {
+          "id": "resolution_scale",
+          "label": "Resolution Scale",
+          "category": "graphics",
+          "description_tr": "Görüntü ölçeği; daha yükseği GPU maliyetini artırır.",
+          "recommendations": {
+            "competitive": "100%",
+            "balanced": "100%",
+            "quality": "100%"
+          }
+        },
+        {
+          "id": "view_distance",
+          "label": "View Distance",
+          "category": "graphics",
+          "description_tr": "Uzak pist nesnelerinin çizim ayrıntısı.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "Epic"
+          }
+        },
+        {
+          "id": "shadows",
+          "label": "Shadows",
+          "category": "graphics",
+          "description_tr": "Gölge kalitesi.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "Epic"
+          }
+        },
+        {
+          "id": "textures",
+          "label": "Textures",
+          "category": "graphics",
+          "description_tr": "Araç/pist dokuları.",
+          "recommendations": {
+            "competitive": "Medium",
+            "balanced": "High",
+            "quality": "Epic"
+          }
+        },
+        {
+          "id": "effects",
+          "label": "Effects",
+          "category": "graphics",
+          "description_tr": "Pist ve çevre efektleri.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "Epic"
+          }
+        },
+        {
+          "id": "foliage",
+          "label": "Foliage",
+          "category": "graphics",
+          "description_tr": "Bitki örtüsü ayrıntısı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "Epic"
+          }
+        },
+        {
+          "id": "mirror_quality",
+          "label": "Mirror Quality",
+          "category": "graphics",
+          "description_tr": "Ayna yansıma kalitesi; önemli GPU yükü.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "mirror_distance",
+          "label": "Mirror Distance",
+          "category": "graphics",
+          "description_tr": "Aynalarda çizim uzaklığı.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "Medium",
+            "quality": "High"
+          }
+        },
+        {
+          "id": "anti_aliasing",
+          "label": "Anti-Aliasing",
+          "category": "graphics",
+          "description_tr": "TAA kalitesi; kullanıcı tercihi de önemlidir.",
+          "recommendations": {
+            "competitive": "Low",
+            "balanced": "High",
+            "quality": "Epic"
+          }
+        }
+      ],
+      "selectionPriority": 30,
+      "productFitScore": 4,
+      "productFitReason_tr": "çoklu monitör ve yüksek FPS yarış profilleri",
+      "menu_path": "Oyun içi Settings > Video / Graphics (dil ve sürüme göre değişebilir)",
+      "notes_tr": "Windows çözünürlük ve Hz ayarları Pixel Shift oyun profilinden ayrı yönetilir; burada oyun içi grafik menüsü seçenekleri gösterilir.",
+      "recommendedForHardware_tr": "Üç profil genel başlangıç önerileridir; gerçek GPU/CPU/RAM performansı ölçülmüş sayılmaz. VRAM yetersizse özellikle kaplama kalitesini düşür.",
+      "settingsCount": 9,
+      "dataConfidence": "menu_names_cross_checked_baseline_or_reference; presets_editorial",
+      "profilePriority": {
+        "competitive": "fps_latency",
+        "balanced": "stable_visuals",
+        "quality": "visual_fidelity"
+      }
+    }
+  ],
+  "selection": {
+    "method": "Genre quotas not used. Priority based on Windows display profile utility, competitive refresh/latency sensitivity, and graphics-option usefulness.",
+    "gameIds": [
+      "cs2",
+      "pubg",
+      "valorant",
+      "r6-siege-x",
+      "fortnite",
+      "apex-legends",
+      "warzone",
+      "delta-force",
+      "battlefield-6",
+      "the-finals",
+      "marvel-rivals",
+      "overwatch2",
+      "arc-raiders",
+      "escape-from-tarkov",
+      "rust",
+      "hunt-showdown-1896",
+      "deadlock",
+      "war-thunder",
+      "team-fortress-2",
+      "rocket-league",
+      "league-of-legends",
+      "dota2",
+      "destiny-2",
+      "path-of-exile-2",
+      "warframe",
+      "helldivers-2",
+      "naraka-bladepoint",
+      "dayz",
+      "iracing",
+      "assetto-corsa-competizione"
+    ],
+    "gameCount": 30,
+    "initial15Ids": [
+      "cs2",
+      "pubg",
+      "valorant",
+      "r6-siege-x",
+      "fortnite",
+      "apex-legends",
+      "warzone",
+      "delta-force",
+      "battlefield-6",
+      "the-finals",
+      "marvel-rivals",
+      "overwatch2",
+      "arc-raiders",
+      "escape-from-tarkov",
+      "rust"
+    ],
+    "additional15Ids": [
+      "hunt-showdown-1896",
+      "deadlock",
+      "war-thunder",
+      "team-fortress-2",
+      "rocket-league",
+      "league-of-legends",
+      "dota2",
+      "destiny-2",
+      "path-of-exile-2",
+      "warframe",
+      "helldivers-2",
+      "naraka-bladepoint",
+      "dayz",
+      "iracing",
+      "assetto-corsa-competizione"
+    ]
+  },
+  "counts": {
+    "selectedGames": 30,
+    "settingsRows": 240,
+    "threeProfileValues": 720,
+    "gamesWithSettings": 30
+  }
+}

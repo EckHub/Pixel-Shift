@@ -25,7 +25,12 @@ impl Drop for Apartment {
     }
 }
 
-pub fn choose(owner: HWND) -> windows::core::Result<Option<PathBuf>> {
+pub fn choose(owner: HWND, locale: &str) -> windows::core::Result<Option<PathBuf>> {
+    let title = HSTRING::from(crate::desktop::label(
+        "Oyun veya Windows kısayolu seçin",
+        locale,
+    ));
+    let filter = HSTRING::from(crate::desktop::label("Oyun ve kısayol", locale));
     unsafe {
         let dialog: IFileOpenDialog =
             CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
@@ -36,9 +41,9 @@ pub fn choose(owner: HWND) -> windows::core::Result<Option<PathBuf>> {
                 | FOS_NODEREFERENCELINKS
                 | FOS_NOCHANGEDIR,
         )?;
-        dialog.SetTitle(w!("Oyun veya Windows kısayolu seçin"))?;
+        dialog.SetTitle(&title)?;
         dialog.SetFileTypes(&[COMDLG_FILTERSPEC {
-            pszName: w!("Oyun ve kısayol"),
+            pszName: windows::core::PCWSTR(filter.as_ptr()),
             pszSpec: w!("*.exe;*.lnk;*.url"),
         }])?;
         if let Err(error) = dialog.Show(Some(owner)) {

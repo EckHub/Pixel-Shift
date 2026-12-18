@@ -152,11 +152,19 @@ fn selected(path: PathBuf) -> Result<Entry, String> {
 }
 
 #[tauri::command]
-pub async fn pick_game(window: tauri::Window) -> Result<Option<Entry>, String> {
+pub async fn pick_game(
+    window: tauri::Window,
+    labels: tauri::State<'_, crate::desktop::NativeLabels>,
+) -> Result<Option<Entry>, String> {
+    let locale = labels
+        .locale
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
     let hwnd = window.hwnd().map_err(|_| "Pencere bulunamadı.")?.0 as isize;
     tauri::async_runtime::spawn_blocking(move || {
         let _com = shell::Apartment::open()?;
-        let file = shell::choose(windows::Win32::Foundation::HWND(hwnd as _))
+        let file = shell::choose(windows::Win32::Foundation::HWND(hwnd as _), &locale)
             .map_err(|_| "Dosya seçici açılamadı.")?;
         file.map(selected).transpose()
     })

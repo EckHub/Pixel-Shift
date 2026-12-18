@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Image from "next/image"
+import { useLanguage, LanguagePicker } from "./language"
 import { GameGuide } from "./game-guide"
 import { useSession } from "./use-session"
 import { LibraryPicker } from "./library-picker"
@@ -19,23 +20,24 @@ import {
 } from "lucide-react"
 
 import {
-  aspectRatio, fromMode, matchingMode, migrateTarget, modeOptions, profileForMonitor, profileIssue,
+  aspectRatio, fromMode, matchingMode, migrateTarget, modeOptions, defaultProfile, followDefault, roundedHz, profileIssue,
   rateKey, rateLabel, rememberScreens, resolveLegacyId, selectMode, type MonitorItem, type Profile
 } from "@/lib/monitors"
 
 type ActivityItem = { title: string; detail: string; time: string; error?: boolean }
 const starterActivity: ActivityItem[] = []
 const labels: Record<string,string> = { library:"Oyun kütüphanesi", monitors:"Monitör yönetimi", activity:"Etkinlik geçmişi", guide:"Oyun Rehberi", settings:"Uygulama ayarları", about:"Hakkında" }
-const formatPlayTime = (seconds: number) => {
+const formatPlayTime = (seconds: number, t: ReturnType<typeof useLanguage>["t"]) => {
   const minutes = Math.floor(seconds / 60)
-  if (seconds > 0 && !minutes) return `${seconds} sn`
-  if (minutes === 0) return "Henüz oynanmadı"
+  if (seconds > 0 && !minutes) return t("{0} sn",seconds)
+  if (minutes === 0) return t("Henüz oynanmadı")
   const hours = Math.floor(minutes / 60)
   const remainder = minutes % 60
-  return hours ? `${hours} sa${remainder ? ` ${remainder} dk` : ""}` : `${remainder} dk`
+  return hours ? `${hours} ${t("sa")}${remainder ? ` ${remainder} ${t("dk")}` : ""}` : `${remainder} ${t("dk")}`
 }
 
 export default function ElarManager() {
+  const { locale, t, localize } = useLanguage()
   const [games, setGames] = useState<Game[]>([])
   const [monitors, setMonitors] = useState<MonitorItem[]>([])
   const [known, setKnown] = useState<MonitorItem[]>([])
@@ -70,7 +72,7 @@ export default function ElarManager() {
   const hydrated = storage !== "loading"
 
   const appendActivity = useCallback((title: string, detail: string, error = false) => {
-    const time = new Date().toLocaleString("tr-TR", { dateStyle:"short", timeStyle:"short" })
+    const time = new Date().toLocaleString(document.documentElement.lang, { dateStyle:"short", timeStyle:"short" })
     setActivity(prev => [{ title, detail, time, error }, ...prev].slice(0, 150))
   }, [])
   const failure = useCallback((message: string) => {
@@ -78,7 +80,7 @@ export default function ElarManager() {
   }, [appendActivity])
   const inform = (message: string) => {
     setNotice(message)
-    if (isTauri() && notifications) void invoke("notify", { message }).catch(e => failure(String(e)))
+    if (isTauri() && notifications) void invoke("notify", { message:localize(message) }).catch(e => failure(String(e)))
   }
   useEffect(() => {
     if (!notice) return
@@ -171,13 +173,13 @@ export default function ElarManager() {
   const artwork = (game: Game) => game.image.startsWith("data:") ? game.image : icons[game.exe] || game.image
   const iconOnly = (game: Game) => artwork(game).startsWith("data:image/png")
   const visibleGames = useMemo(() => {
-    const filtered = games.filter(g => g.title.toLocaleLowerCase("tr").includes(query.toLocaleLowerCase("tr")))
+    const filtered = games.filter(g => g.title.toLocaleLowerCase(locale).includes(query.toLocaleLowerCase(locale)))
     return [...filtered].sort((a, b) => {
-      if (sort === "Favoriler önce") return Number(b.favorite) - Number(a.favorite) || a.title.localeCompare(b.title)
-      if (sort === "En çok oynanan") return b.playedSeconds - a.playedSeconds || a.title.localeCompare(b.title)
-      return sort === "Adı: Z–A" ? b.title.localeCompare(a.title) : a.title.localeCompare(b.title)
+      if (sort === "Favoriler önce") return Number(b.favorite) - Number(a.favorite) || a.title.localeCompare(b.title,locale)
+      if (sort === "En çok oynanan") return b.playedSeconds - a.playedSeconds || a.title.localeCompare(b.title,locale)
+      return sort === "Adı: Z–A" ? b.title.localeCompare(a.title,locale) : a.title.localeCompare(b.title,locale)
     })
-  }, [games, query, sort])
+  }, [games, query, sort, locale])
   const mostPlayedGameId = leader(games)
   const refreshMonitors = useCallback(async (manual = false, poll = false) => {
     if (!isTauri()) {
@@ -230,10 +232,10 @@ export default function ElarManager() {
     setKnown(previous => rememberScreens(previous, monitors))
     setDesktopProfile(previous => previous
       ? migrateTarget(previous, selectedMonitor, monitors)
-      : screen ? profileForMonitor(screen) : null)
+      : screen ? defaultProfile(screen) : null)
     setGames(previous => previous.map(game => {
       const launch = !game.launch.resolution && !game.launch.monitor && screen?.modes?.length
-        ? profileForMonitor(screen)
+        ? defaultProfile(screen)
         : migrateTarget(game.launch, selectedMonitor, monitors)
       return launch === game.launch ? game : { ...game, launch }
     }))
@@ -242,7 +244,7 @@ export default function ElarManager() {
   const lookup = (id: string) => monitors.find(m => m.id === (id || selectedMonitor))
   const missing = (id: string) => {
     const model = known.find(m => m.id === (id || selectedMonitor))?.model
-    return model ? `${model} · Bağlı değil` : "Monitör bağlı değil"
+    return model ? `${localize(model)} · ${t("Bağlı değil")}` : t("Monitör bağlı değil")
   }
   const engine = useSession(hydrated, setGames, appendActivity, setNotice, refreshMonitors)
   const { session } = engine
@@ -254,24 +256,28 @@ export default function ElarManager() {
   const desktopIssue = desktopProfile && profileIssue(desktopProfile, desktopMonitor)
   const draftIssue = draft && profileIssue(draft.launch, lookup(draft.launch.monitor))
   const desktopSummary = desktopProfile
-    ? `${desktopMonitor ? desktopMonitor.name + " · " + desktopMonitor.model : missing(desktopProfile.monitor)} · ${desktopProfile.resolution} · ${desktopProfile.refresh}${desktopIssue && desktopMonitor ? " · " + desktopIssue : ""}`
-    : "Ayarlar’da bir masaüstü profili seçin."
+    ? `${desktopMonitor ? localize(desktopMonitor.name) + " · " + localize(desktopMonitor.model) : missing(desktopProfile.monitor)} · ${desktopProfile.resolution} · ${localize(roundedHz(desktopProfile.refresh))}${desktopIssue && desktopMonitor ? " · " + localize(desktopIssue) : ""}`
+    : t("Ayarlar’da bir masaüstü profili seçin.")
   const chooseDefaultMonitor = (monitor: MonitorItem) => {
+    if (monitor.id !== selectedMonitor) {
+      setDesktopProfile(previous => previous && followDefault(previous,monitor))
+      setGames(previous => previous.map(game => ({ ...game, launch:followDefault(game.launch,monitor) })))
+    }
     setSelectedMonitor(monitor.id)
-    appendActivity("Varsayılan oyun ekranı değiştirildi", `${monitor.model} · ${monitor.resolution}, ${monitor.refresh}`)
-    setNotice(`${monitor.name} varsayılan oyun ekranı olarak ayarlandı.`)
+    appendActivity("Varsayılan oyun ekranı değiştirildi", `${localize(monitor.model)} · ${monitor.resolution}, ${localize(roundedHz(monitor.refresh))}`)
+    setNotice(`${localize(monitor.name)} varsayılan oyun ekranı olarak ayarlandı.`)
   }
   const monitorPicker = (profile: Profile, update: (next: Profile) => void) => (
     <div className="editor-target">
-      <Monitor/><span>HEDEF MONİTÖR</span>
-      <select aria-label="Hedef monitör" value={profile.monitor} onChange={event => {
+      <Monitor/><span>{t("HEDEF MONİTÖR")}</span>
+      <select aria-label={t("Hedef monitör")} value={profile.monitor} onChange={event => {
         const id = event.target.value
         const screen = lookup(id)
         if (screen?.modes?.length) update(selectMode(profile, screen, "monitor", id))
       }}>
-        <option value="" disabled={!lookup("")?.modes?.length}>Varsayılan · {lookup("")?.model ?? missing("")}</option>
+        <option value="" disabled={!lookup("")?.modes?.length}>{t("Varsayılan ·")} {localize(lookup("")?.model) || missing("")}</option>
         {profile.monitor && !lookup(profile.monitor) && <option value={profile.monitor} disabled>{missing(profile.monitor)}</option>}
-        {monitors.map(m => <option value={m.id} key={m.id} disabled={!m.modes?.length}>{m.name} · {m.model}</option>)}
+        {monitors.map(m => <option value={m.id} key={m.id} disabled={!m.modes?.length}>{localize(m.name)} · {localize(m.model)}</option>)}
       </select><ChevronDown/>
     </div>
   )
@@ -322,7 +328,7 @@ export default function ElarManager() {
     if (!mode) { failure(draftIssue || "Geçerli bir ekran modu seçin."); return }
     const launch = fromMode(draft.launch.monitor, mode)
     setGames(prev => prev.map(g => g.id === draft.id ? { ...g, image:draft.image, launch } : g))
-    appendActivity("Profil kaydedildi", `${draft.title} · ${draft.launch.resolution}, ${draft.launch.refresh}`)
+    appendActivity("Profil kaydedildi", `${draft.title} · ${draft.launch.resolution}, ${localize(roundedHz(draft.launch.refresh))}`)
     setEditing(null); setDraft(null); inform("Profil değişiklikleri kaydedildi.")
   }
   const removeGame = () => {
@@ -335,13 +341,13 @@ export default function ElarManager() {
   }
   const addGames = (entries: Entry[]) => {
     const screen = lookup("")
-    const launch = screen && setupDone ? profileForMonitor(screen) : emptyProfile
+    const launch = screen && setupDone ? defaultProfile(screen) : emptyProfile
     setGames(previous => mergeEntries(previous, entries, launch))
     setFileRevision(v => v+1)
     setShowAdd(false); setQuery("")
     const detail = entries.length === 1 ? entries[0].title : `${entries.length} kayıt işlendi`
     appendActivity("Oyun kütüphanesi güncellendi", detail)
-    inform("Kütüphane güncellendi · " + detail)
+    inform(t("Kütüphane güncellendi ·") + " " + localize(detail))
   }
   const relocate = async () => {
     if (!draft || !isTauri()) return
@@ -365,131 +371,132 @@ export default function ElarManager() {
   return (
     <main className="app-shell" style={{ "--background": style.colors.background, "--panel": style.colors.panel, "--amber": style.colors.accent } as React.CSSProperties}>
       <header className="titlebar" data-tauri-drag-region="deep">
-        <div className="brand"><div className="brand-mark"><span /><span /><span /></div><span className="brand-name">pixel shift</span><span className="brand-divider" /><span className="brand-product">OYUN PROFİL YÖNETİCİSİ</span></div>
+        <div className="brand"><div className="brand-mark"><span /><span /><span /></div><span className="brand-name">pixel shift</span><span className="brand-divider" /><span className="brand-product">{t("OYUN PROFİL YÖNETİCİSİ")}</span></div>
         <div className="window-caption">ELAR <span>·</span> {version && `v${version}`}</div>
-        <div className="window-controls" aria-label="Pencere denetimleri" data-tauri-drag-region="false">
-          <button aria-label="Küçült" onClick={() => controlWindow("minimize")}>−</button>
-          <button aria-label="Büyüt veya geri yükle" onClick={() => controlWindow("toggleMaximize")}>□</button>
-          <button aria-label="Kapat" onClick={() => controlWindow("close")}>×</button>
+        <div className="window-controls" aria-label={t("Pencere denetimleri")} data-tauri-drag-region="false">
+          <button aria-label={t("Küçült")} onClick={() => controlWindow("minimize")}>−</button>
+          <button aria-label={t("Büyüt veya geri yükle")} onClick={() => controlWindow("toggleMaximize")}>□</button>
+          <button aria-label={t("Kapat")} onClick={() => controlWindow("close")}>×</button>
         </div>
       </header>
 
       <div className="app-body">
-        <nav className="rail" aria-label="Ana gezinme">
+        <nav className="rail" aria-label={t("Ana gezinme")}>
           <div className="rail-top">
-            <button className={`rail-button ${activeView === "library" ? "active" : ""}`} onClick={() => setActiveView("library")} title="Oyunlar"><Gamepad2 /><span>Oyunlar</span></button>
-            <button className={`rail-button ${activeView === "monitors" ? "active" : ""}`} onClick={() => setActiveView("monitors")} title="Monitörler"><Monitor /><span>Monitörler</span></button>
-            <button className={`rail-button ${activeView === "activity" ? "active" : ""}`} onClick={() => setActiveView("activity")} title="Etkinlik"><History /><span>Etkinlik</span></button>
-            <button className={`rail-button ${activeView === "guide" ? "active" : ""}`} onClick={() => setActiveView("guide")} title="Oyun Rehberi"><BookOpen/><span>Rehber</span></button>
+            <button className={`rail-button ${activeView === "library" ? "active" : ""}`} onClick={() => setActiveView("library")} title={t("Oyunlar")}><Gamepad2 /><span>{t("Oyunlar")}</span></button>
+            <button className={`rail-button ${activeView === "monitors" ? "active" : ""}`} onClick={() => setActiveView("monitors")} title={t("Monitörler")}><Monitor /><span>{t("Monitörler")}</span></button>
+            <button className={`rail-button ${activeView === "activity" ? "active" : ""}`} onClick={() => setActiveView("activity")} title={t("Etkinlik")}><History /><span>{t("Etkinlik")}</span></button>
+            <button className={`rail-button ${activeView === "guide" ? "active" : ""}`} onClick={() => setActiveView("guide")} title={t("Oyun Rehberi")}><BookOpen/><span>{t("Rehber")}</span></button>
           </div>
           <div className="rail-bottom">
-            <button className={`rail-button ${activeView === "about" ? "active" : ""}`} onClick={() => setActiveView("about")} title="Hakkında"><Info/><span>Hakkında</span></button>
-            <button className={`rail-button ${activeView === "settings" ? "active" : ""}`} onClick={() => setActiveView("settings")} title="Ayarlar"><Settings2 /><span>Ayarlar</span></button><div className="rail-version">PIXEL SHIFT <span>01</span></div></div>
+            <button className={`rail-button ${activeView === "about" ? "active" : ""}`} onClick={() => setActiveView("about")} title={t("Hakkında")}><Info/><span>{t("Hakkında")}</span></button>
+            <button className={`rail-button ${activeView === "settings" ? "active" : ""}`} onClick={() => setActiveView("settings")} title={t("Ayarlar")}><Settings2 /><span>{t("Ayarlar")}</span></button><div className="rail-version">PIXEL SHIFT <span>01</span></div></div>
         </nav>
 
         <section className="workspace">
-          <div className="topline"><div className="breadcrumbs"><span>PIXEL SHIFT</span><span className="crumb-slash">/</span><strong>{labels[activeView].toLocaleUpperCase("tr")}</strong></div><div className="top-actions"><span className="status-dot" />{running ? "Oturum etkin" : "Sistem hazır"}<button className="help-button" title="Yardım" onClick={() => setNotice("Mod değişirse görüntüyü 15 saniye içinde onaylayın. Oyun kapanınca genel masaüstü profili uygulanır.")}><CircleHelp /></button></div></div>
+          <div className="topline"><div className="breadcrumbs"><span>PIXEL SHIFT</span><span className="crumb-slash">/</span><strong>{localize(labels[activeView]).toLocaleUpperCase(locale)}</strong></div><div className="top-actions"><span className="status-dot" />{running ? t("Oturum etkin") : t("Sistem hazır")}<button className="help-button" title={t("Yardım")} onClick={() => setNotice(t("Mod değişirse görüntüyü 15 saniye içinde onaylayın. Oyun kapanınca genel masaüstü profili uygulanır."))}><CircleHelp /></button></div></div>
 
           {activeView === "library" && <>
-            <section className="hero-row"><div><div className="eyebrow"><span className="eyebrow-line" />OYUN ALANI <span className="eyebrow-index">01 — 04</span></div><h1>Oyun kütüphanesi</h1><p className="intro">Oyunlarını ekle ve ekran profillerini düzenle.</p></div><button className="primary-button add-game-top" onClick={() => setShowAdd(true)}><Plus />Oyun ekle</button></section>
-            <div className="library-toolbar"><div className="library-count"><span className="count-number">{String(games.length).padStart(2, "0")}</span><span>OYUN KAYITLI</span></div><div className="toolbar-controls"><label className="search-box"><Search /><input aria-label="Oyun ara" placeholder="Kütüphanede ara" value={query} onChange={e => setQuery(e.target.value)} /><kbd>⌘ K</kbd></label><label className="sort-select"><ArrowDownUp /><select aria-label="Sıralama" value={sort} onChange={e => setSort(e.target.value)}><option>Adı: A–Z</option><option>Adı: Z–A</option><option>Favoriler önce</option><option>En çok oynanan</option></select><ChevronDown /></label></div></div>
+            <section className="hero-row"><div><div className="eyebrow"><span className="eyebrow-line" />{t("OYUN ALANI")} <span className="eyebrow-index">01 — 04</span></div><h1>{t("Oyun kütüphanesi")}</h1><p className="intro">{t("Oyunlarını ekle ve ekran profillerini düzenle.")}</p></div><button className="primary-button add-game-top" onClick={() => setShowAdd(true)}><Plus />{t("Oyun ekle")}</button></section>
+            <div className="library-toolbar"><div className="library-count"><span className="count-number">{String(games.length).padStart(2, "0")}</span><span>{t(games.length === 1 && locale !== "tr" ? "OYUN" : "OYUN KAYITLI")}</span></div><div className="toolbar-controls"><label className="search-box"><Search /><input aria-label={t("Oyun ara")} placeholder={t("Kütüphanede ara")} value={query} onChange={e => setQuery(e.target.value)} /><kbd>⌘ K</kbd></label><label className="sort-select"><ArrowDownUp /><select aria-label={t("Sıralama")} value={sort} onChange={e => setSort(e.target.value)}><option value="Adı: A–Z">{t("Adı: A–Z")}</option><option value="Adı: Z–A">{t("Adı: Z–A")}</option><option value="Favoriler önce">{t("Favoriler önce")}</option><option value="En çok oynanan">{t("En çok oynanan")}</option></select><ChevronDown /></label></div></div>
             {(session || engine.pending) && <div className="running-banner" role="status"><span className="live-pip"/>
-              <div><strong>{activeGame?.title || "Oturum hazırlanıyor"}</strong>
-                <span>{session?.message} {session?.phase === "playing" && " · " + formatPlayTime(session.seconds)}</span></div>
-              {session?.phase === "waiting" && <button onClick={() => engine.respond(false)}>Beklemeyi iptal et</button>}
+              <div><strong>{activeGame?.title || t("Oturum hazırlanıyor")}</strong>
+                <span>{localize(session?.message)} {session?.phase === "playing" && " · " + formatPlayTime(session.seconds,t)}</span></div>
+              {session?.phase === "waiting" && <button onClick={() => engine.respond(false)}>{t("Beklemeyi iptal et")}</button>}
             </div>}
-            {visibleGames.length > 0 ? <div className="game-grid">{visibleGames.map((game, index) => <article className={`game-card ${running === game.id ? "is-running" : ""}`} key={game.id} style={{ "--game-accent": game.color } as React.CSSProperties} tabIndex={0} aria-label={`${game.title} profil ayarları. Açmak için Enter tuşuna basın.`} onClick={() => openEditor(game)} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); openEditor(game) } }}>
+            {visibleGames.length > 0 ? <div className="game-grid">{visibleGames.map((game, index) => <article className={`game-card ${running === game.id ? "is-running" : ""}`} key={game.id} style={{ "--game-accent": game.color } as React.CSSProperties} tabIndex={0} aria-label={t("{0} profil ayarları. Açmak için Enter tuşuna basın.",game.title)} onClick={() => openEditor(game)} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); openEditor(game) } }}>
               {game.id === mostPlayedGameId && <FlameFrame/>}
-              <div className="cover-wrap"><Image src={artwork(game)} alt={`${game.title} oyun posteri`} fill sizes="(max-width: 850px) 34vw, (max-width: 1199px) 18vw, 170px" className={`cover-image ${iconOnly(game) ? "game-icon" : ""}`} priority={index < 2} unoptimized onError={event => { if (!event.currentTarget.src.includes("game-default.png")) event.currentTarget.src = "/covers/game-default.png" }} /><div className="cover-shade"/><div className="cover-topline"><span className="cover-tag" title={game.installed ? game.publisher : "Profil düzenleyicisinden dosya seçin"}>{game.installed ? game.publisher : "Dosya yok"}</span><div className="cover-controls"><button className={`favorite-toggle ${game.favorite ? "is-favorite" : ""}`} aria-label={game.favorite ? `${game.title} favorilerden çıkar` : `${game.title} favorilere ekle`} aria-pressed={game.favorite} onClick={event => { event.stopPropagation(); toggleFavorite(game) }}><Star fill={game.favorite ? "currentColor" : "none"}/></button><button className="card-more" aria-label={`${game.title} profil ayarları`} onClick={event => { event.stopPropagation(); openEditor(game) }}><MoreHorizontal /></button></div></div><div className="cover-title-wrap"><span className="game-index" title={profileIssue(game.launch, lookup(game.launch.monitor))}>
+              <div className="cover-wrap"><Image src={artwork(game)} alt={t("{0} oyun posteri",game.title)} fill sizes="(max-width: 850px) 34vw, (max-width: 1199px) 18vw, 170px" className={`cover-image ${iconOnly(game) ? "game-icon" : ""}`} priority={index < 2} unoptimized onError={event => { if (!event.currentTarget.src.includes("game-default.png")) event.currentTarget.src = "/covers/game-default.png" }} /><div className="cover-shade"/><div className="cover-topline"><span className="cover-tag" title={game.installed ? localize(game.publisher) : t("Profil düzenleyicisinden dosya seçin")}>{game.installed ? localize(game.publisher) : t("Dosya yok")}</span><div className="cover-controls"><button className={`favorite-toggle ${game.favorite ? "is-favorite" : ""}`} aria-label={game.favorite ? t("{0} favorilerden çıkar",game.title) : t("{0} favorilere ekle",game.title)} aria-pressed={game.favorite} onClick={event => { event.stopPropagation(); toggleFavorite(game) }}><Star fill={game.favorite ? "currentColor" : "none"}/></button><button className="card-more" aria-label={t("{0} profil ayarları",game.title)} onClick={event => { event.stopPropagation(); openEditor(game) }}><MoreHorizontal /></button></div></div><div className="cover-title-wrap"><span className="game-index" title={localize(profileIssue(game.launch, lookup(game.launch.monitor)))}>
                 {profileIssue(game.launch, lookup(game.launch.monitor)) && <b className="mode-alert">⚠ </b>}
-                {game.launch.resolution || "Profil seçin"} {game.launch.refresh && <i>·</i>} {game.launch.refresh}
-              </span><h2>{game.title}</h2><div className="poster-meta"><span><Clock3/>{formatPlayTime(game.playedSeconds)}</span><span>{game.launch.ratio}</span></div><button className="play-button" onClick={event => { event.stopPropagation(); launchGame(game) }} disabled={Boolean(running) || engine.pending}><Play fill="currentColor" />Başlat</button></div>{running === game.id && <span className="game-live-label"><span className="live-pip"/>{session?.phase === "playing" ? "OYUNDA" : "OTURUM"}</span>}</div>
-            </article>)}</div> : !games.length ? <div className="empty-state"><Gamepad2/><h3>İlk oyununu ekle</h3>
-              <p>Kurulu oyunları tara veya bilgisayarından bir oyun dosyası seç.</p>
-              <button className="secondary-button" onClick={() => setShowAdd(true)}>Kütüphaneyi oluştur</button>
-            </div> : <div className="empty-state"><Search /><h3>Aramanızla eşleşen oyun yok</h3><p>Farklı bir oyun adı deneyin veya arama metnini temizleyin.</p><button className="secondary-button" onClick={() => setQuery("")}>Aramayı temizle</button></div>}
-            <div className="library-footer"><span><ShieldCheck />Ekran profilleri bu cihazda saklanır</span><span>YEREL KÜTÜPHANE</span></div>
+                {game.launch.resolution || t("Profil seçin")} {game.launch.refresh && <i>·</i>} {localize(roundedHz(game.launch.refresh))}
+              </span><h2>{game.title}</h2><div className="poster-meta"><span><Clock3/>{formatPlayTime(game.playedSeconds,t)}</span><span>{game.launch.ratio}</span></div><button className="play-button" onClick={event => { event.stopPropagation(); launchGame(game) }} disabled={Boolean(running) || engine.pending}><Play fill="currentColor" />{t("Başlat")}</button></div>{running === game.id && <span className="game-live-label"><span className="live-pip"/>{session?.phase === "playing" ? t("OYUNDA") : t("OTURUM")}</span>}</div>
+            </article>)}</div> : !games.length ? <div className="empty-state"><Gamepad2/><h3>{t("İlk oyununu ekle")}</h3>
+              <p>{t("Kurulu oyunları tara veya bilgisayarından bir oyun dosyası seç.")}</p>
+              <button className="secondary-button" onClick={() => setShowAdd(true)}>{t("Kütüphaneyi oluştur")}</button>
+            </div> : <div className="empty-state"><Search /><h3>{t("Aramanızla eşleşen oyun yok")}</h3><p>{t("Farklı bir oyun adı deneyin veya arama metnini temizleyin.")}</p><button className="secondary-button" onClick={() => setQuery("")}>{t("Aramayı temizle")}</button></div>}
+            <div className="library-footer"><span><ShieldCheck />{t("Ekran profilleri bu cihazda saklanır")}</span><span>{t("YEREL KÜTÜPHANE")}</span></div>
           </>}
 
           {activeView === "monitors" && <MonitorManagement monitors={monitors} selectedMonitor={selectedMonitor} onSelect={chooseDefaultMonitor} onRefresh={() => refreshMonitors(true)} reading={reading}
-            status={monitorError || (selectedMonitor && !lookup("") ? missing("") : "")}/>}
+            status={localize(monitorError) || (selectedMonitor && !lookup("") ? missing("") : "")}/>}
 
-          {activeView === "activity" && <section className="subview"><div className="eyebrow"><span className="eyebrow-line"/>SİSTEM KAYDI <span className="eyebrow-index">03</span></div><div className="subview-heading"><div><h1>Etkinlik geçmişi</h1><p className="intro">Profil değişiklikleri ve oyun oturumları.</p></div><span className="history-count">{activity.length} KAYIT</span></div><div className="timeline">{activity.length ? activity.map((item, index) => <article className="timeline-item" key={`${item.time}-${index}`}><div className="timeline-marker">{item.error ? <TriangleAlert className="mode-alert"/> : index === 0 ? <Activity/> : <Check/>}</div><div className="timeline-copy"><strong>{item.title}</strong><span>{item.detail}</span></div><time>{item.time}</time></article>) : <div className="empty-state"><History/><h3>Henüz etkinlik yok</h3><p>Oyun başlatma ve profil değişiklikleriniz burada görünür.</p></div>}</div></section>}
+          {activeView === "activity" && <section className="subview"><div className="eyebrow"><span className="eyebrow-line"/>{t("SİSTEM KAYDI")} <span className="eyebrow-index">03</span></div><div className="subview-heading"><div><h1>{t("Etkinlik geçmişi")}</h1><p className="intro">{t("Profil değişiklikleri ve oyun oturumları.")}</p></div><span className="history-count">{activity.length} {t("KAYIT")}</span></div><div className="timeline">{activity.length ? activity.map((item, index) => <article className="timeline-item" key={`${item.time}-${index}`}><div className="timeline-marker">{item.error ? <TriangleAlert className="mode-alert"/> : index === 0 ? <Activity/> : <Check/>}</div><div className="timeline-copy"><strong>{localize(item.title)}</strong><span>{localize(item.detail)}</span></div><time>{item.time}</time></article>) : <div className="empty-state"><History/><h3>{t("Henüz etkinlik yok")}</h3><p>{t("Oyun başlatma ve profil değişiklikleriniz burada görünür.")}</p></div>}</div></section>}
 
-          {activeView === "guide" && <GameGuide games={games}/>}
+          {activeView === "guide" && <GameGuide/>}
           {activeView === "about" && <section className="subview">
-            <div className="eyebrow"><span className="eyebrow-line"/>HAKKINDA</div>
-            <h1>Pixel Shift</h1><p className="intro">Windows için oyun profili yöneticisi</p>
+            <div className="eyebrow"><span className="eyebrow-line"/>{t("HAKKINDA")}</div>
+            <h1>Pixel Shift</h1><p className="intro">{t("Windows için oyun profili yöneticisi")}</p>
             <div className="guide-card about">
               <div className="brand"><div className="brand-mark"><span/><span/><span/></div><span className="brand-name">pixel shift</span></div>
-              <p>Geliştirici <strong>ELAR</strong></p><p>Uygulama sürümü <strong>{version || "Okunamadı"}</strong></p>
-              <p>Platform <strong>Windows · Tauri 2 · WebView2</strong></p>
-              <p>Oyunlar, profiller ve etkinlikler yerel olarak saklanır. Süre yalnızca Pixel Shift ile başlatılan ve doğrulanan oyun sürecinde ölçülür.</p>
+              <p>{t("Geliştirici")} <strong>ELAR</strong></p><p>{t("Uygulama sürümü")} <strong>{version || t("Okunamadı")}</strong></p>
+              <p>{t("Platform")} <strong>Windows · Tauri 2 · WebView2</strong></p>
+              <p>{t("Oyunlar, profiller ve etkinlikler yerel olarak saklanır. Süre yalnızca Pixel Shift ile başlatılan ve doğrulanan oyun sürecinde ölçülür.")}</p>
             </div>
           </section>}
 
-          {activeView === "settings" && <section className="subview"><div className="eyebrow"><span className="eyebrow-line"/>TERCİHLER <span className="eyebrow-index">04</span></div><div className="subview-heading"><div><h1>Uygulama ayarları</h1><p className="intro">PIXEL SHIFT&apos;ın bu cihazdaki davranışını özelleştirin.</p></div></div><div className="settings-panel">
+          {activeView === "settings" && <section className="subview"><div className="eyebrow"><span className="eyebrow-line"/>{t("TERCİHLER")} <span className="eyebrow-index">04</span></div><div className="subview-heading"><div><h1>{t("Uygulama ayarları")}</h1><p className="intro">{t("PIXEL SHIFT'ın bu cihazdaki davranışını özelleştirin.")}</p></div></div><div className="settings-panel">
+            <LanguagePicker/>
             <div className="desktop-settings">
-              <div className="settings-section-title"><span>GENEL MASAÜSTÜ PROFİLİ</span><p>Oyun kapandığında bu profil uygulanır. Oturum sırasında yapılan düzenlemeler bir sonraki oyunda geçerli olur.</p></div>
+              <div className="settings-section-title"><span>{t("GENEL MASAÜSTÜ PROFİLİ")}</span><p>{t("Oyun kapandığında bu profil uygulanır. Oturum sırasında yapılan düzenlemeler bir sonraki oyunda geçerli olur.")}</p></div>
               {desktopProfile ? <>
                 {monitorPicker(desktopProfile, setDesktopProfile)}
                 <ProfileEditorSection profile={desktopProfile} screen={desktopMonitor} update={setDesktopProfile}/>
-              </> : <p className="field-warning">Profil oluşturmak için bir monitör bağlayın.</p>}
+              </> : <p className="field-warning">{t("Profil oluşturmak için bir monitör bağlayın.")}</p>}
             </div>
-            <div className="settings-section-title"><span>WINDOWS</span><p>Başlangıç ve bildirim alanı tercihleri</p></div>
-            {toggle("Windows ile başlat", "Bu uygulamayı oturum açıldığında çalıştır.", autoStart, toggleStartup, startupBusy)}
-            {toggle("Sistem tepsisine küçült", "Küçült ve kapat düğmeleri pencereyi gizler. Çıkmak için tepsi menüsünü kullan.", tray, () => setTray(!tray))}
-            {toggle("Windows bildirimleri", "Oyun ekleme ve profil kaydetme bildirimleri.", notifications, () => setNotifications(!notifications))}
-            {toggle("Oyun açılınca tepsiye küçült", "Gerçek oyun süreci doğrulandığında pencereyi gizle.", afterLaunch, () => setAfterLaunch(!afterLaunch))}
-            <div className="settings-section-title"><span>GÖRÜNÜM</span><p>Bir temaya dokunarak renklerini geri yükleyebilirsin.</p></div>
+            <div className="settings-section-title"><span>WINDOWS</span><p>{t("Başlangıç ve bildirim alanı tercihleri")}</p></div>
+            {toggle(t("Windows ile başlat"), t("Bu uygulamayı oturum açıldığında çalıştır."), autoStart, toggleStartup, startupBusy)}
+            {toggle(t("Sistem tepsisine küçült"), t("Küçült ve kapat düğmeleri pencereyi gizler. Çıkmak için tepsi menüsünü kullan."), tray, () => setTray(!tray))}
+            {toggle(t("Windows bildirimleri"), t("Oyun ekleme ve profil kaydetme bildirimleri."), notifications, () => setNotifications(!notifications))}
+            {toggle(t("Oyun açılınca tepsiye küçült"), t("Gerçek oyun süreci doğrulandığında pencereyi gizle."), afterLaunch, () => setAfterLaunch(!afterLaunch))}
+            <div className="settings-section-title"><span>{t("GÖRÜNÜM")}</span><p>{t("Bir temaya dokunarak renklerini geri yükleyebilirsin.")}</p></div>
             <div className="personalize">
               <div className="choices">{(Object.keys(themes) as (keyof typeof themes)[]).map(theme =>
-                <button key={theme} className="secondary-button" aria-pressed={style.theme === theme} onClick={() => setStyle({theme, colors:themes[theme]})}>{theme}</button>)}</div>
+                <button key={theme} className="secondary-button" aria-pressed={style.theme === theme} onClick={() => setStyle({theme, colors:themes[theme]})}>{t(theme)}</button>)}</div>
               <div className="swatches">{(Object.keys(style.colors) as (keyof Palette)[]).map(key => <label key={key}>
                 <input type="color" value={style.colors[key]} onChange={event => setStyle({ ...style, colors:{ ...style.colors, [key]:event.target.value } })}/>
-                {{background:"Arka plan", panel:"Paneller", accent:"Vurgu"}[key]}</label>)}</div>
+                {{background:t("Arka plan"), panel:t("Paneller"), accent:t("Vurgu")}[key]}</label>)}</div>
             </div>
             <div className="settings-bottom"><span>PIXEL SHIFT · ELAR <strong>{version}</strong></span>
             {!isTauri() && <button onClick={() => {
-              try { downloadProfiles() } catch { setNotice("Profiller dışa aktarılamadı.") }
-            }}>Profilleri dışa aktar</button>}
-            <button onClick={() => { setSetupDone(false); setSetupStep(0); setNotice("İlk kurulum sıfırlandı.") }}><RefreshCw/>İlk kurulumu sıfırla</button></div></div></section>}
+              try { downloadProfiles() } catch { setNotice(t("Profiller dışa aktarılamadı.")) }
+            }}>{t("Profilleri dışa aktar")}</button>}
+            <button onClick={() => { setSetupDone(false); setSetupStep(0); setNotice(t("İlk kurulum sıfırlandı.")) }}><RefreshCw/>{t("İlk kurulumu sıfırla")}</button></div></div></section>}
         </section>
 
         <aside className="inspector">
-          <div className="inspector-heading"><span>EKRAN DURUMU</span><button aria-label="Ekran bilgilerini yenile" disabled={reading} onClick={() => refreshMonitors(true)}><RefreshCw/></button></div>
-          <div className="active-monitor-visual"><div className="mini-monitor"><div className="mini-screen"><div/><span>{running ? "OYUN" : "MASAÜSTÜ"}</span></div><div className="mini-stand"/></div>{currentMonitor && !monitorError && <span className="monitor-ready-dot"/>}</div>
-          <div className="active-monitor-name"><span>{running ? "AKTİF OYUN EKRANI" : "VARSAYILAN OYUN EKRANI"}</span><strong>{currentMonitor?.name ?? "Ekran bulunamadı"}</strong><small>{currentMonitor?.model ?? missing(currentId)}</small></div>
+          <div className="inspector-heading"><span>{t("EKRAN DURUMU")}</span><button aria-label={t("Ekran bilgilerini yenile")} disabled={reading} onClick={() => refreshMonitors(true)}><RefreshCw/></button></div>
+          <div className="active-monitor-visual"><div className="mini-monitor"><div className="mini-screen"><div/><span>{running ? t("OYUN") : t("MASAÜSTÜ")}</span></div><div className="mini-stand"/></div>{currentMonitor && !monitorError && <span className="monitor-ready-dot"/>}</div>
+          <div className="active-monitor-name"><span>{running ? t("AKTİF OYUN EKRANI") : t("VARSAYILAN OYUN EKRANI")}</span><strong>{localize(currentMonitor?.name) || t("Ekran bulunamadı")}</strong><small>{localize(currentMonitor?.model) || missing(currentId)}</small></div>
           <div className="inspector-rule"/>
           <div className="resolution-block">
-            <div className="resolution-label"><span>EKRAN BİLGİLERİ</span><span>{monitorError ? "SON OKUMA" : currentMonitor ? "GÜNCEL" : "BAĞLI DEĞİL"}</span></div>
+            <div className="resolution-label"><span>{t("EKRAN BİLGİLERİ")}</span><span>{monitorError ? t("SON OKUMA") : currentMonitor ? t("GÜNCEL") : t("BAĞLI DEĞİL")}</span></div>
             <strong className="resolution-value">{currentMonitor?.resolution ?? "—"}</strong>
-            {currentMonitor && <div className="resolution-meta"><span>{aspectRatio(currentMonitor.resolution)}</span><span>{currentMonitor.refresh}</span></div>}
-            {monitorError && <p className="field-warning">{monitorError}</p>}
+            {currentMonitor && <div className="resolution-meta"><span>{aspectRatio(currentMonitor.resolution)}</span><span>{localize(roundedHz(currentMonitor.refresh))}</span></div>}
+            {monitorError && <p className="field-warning">{localize(monitorError)}</p>}
           </div>
-          {session && <div className="inspector-running"><div className="running-title"><span className="live-pip"/>OYUN OTURUMU</div>
-            <strong>{activeGame?.title}</strong><p>{session.message}</p>
-            {session.phase === "waiting" && <button onClick={() => engine.respond(false)}>Beklemeyi iptal et</button>}
-            {session.phase === "playing" && <p>Bu oturum · {session.seconds} sn</p>}
+          {session && <div className="inspector-running"><div className="running-title"><span className="live-pip"/>{t("OYUN OTURUMU")}</div>
+            <strong>{activeGame?.title}</strong><p>{localize(session.message)}</p>
+            {session.phase === "waiting" && <button onClick={() => engine.respond(false)}>{t("Beklemeyi iptal et")}</button>}
+            {session.phase === "playing" && <p>{t("Bu oturum ·")} {session.seconds} {t("sn")}</p>}
           </div>}
           <div className="inspector-rule"/>
-          <div className="quick-settings"><div className="quick-title"><span>BAŞLATMA DAVRANIŞI</span></div><div className="quick-row"><span><Monitor/>Hedef monitör</span><strong>{currentMonitor?.name ?? "—"}</strong></div><div className="quick-row"><span><Power/>Oyun kapanınca</span><strong>{desktopProfile ? desktopProfile.resolution : "—"}</strong></div></div>
-          <section className="recent-activity" aria-label="Son etkinlikler"><div className="recent-activity-heading"><span>SON ETKİNLİKLER</span><button onClick={() => setActiveView("activity")}>Tümünü gör<ArrowRight/></button></div>{activity.length ? activity.slice(0, 3).map((item, index) => <button className="recent-activity-row" key={`${item.time}-${index}`} onClick={() => setActiveView("activity")}><span className="recent-activity-mark">{item.error ? <TriangleAlert className="mode-alert"/> : index === 0 ? <Activity/> : <Check/>}</span><span className="recent-activity-copy"><strong>{item.title}</strong><small>{item.detail}</small><time>{item.time}</time></span></button>) : <div className="recent-activity-empty"><strong>Henüz etkinlik yok</strong><span>Oyun ve profil hareketleri burada görünür.</span></div>}</section>
+          <div className="quick-settings"><div className="quick-title"><span>{t("BAŞLATMA DAVRANIŞI")}</span></div><div className="quick-row"><span><Monitor/>{t("Hedef monitör")}</span><strong>{localize(currentMonitor?.name) || "—"}</strong></div><div className="quick-row"><span><Power/>{t("Oyun kapanınca")}</span><strong>{desktopProfile ? desktopProfile.resolution : "—"}</strong></div></div>
+          <section className="recent-activity" aria-label={t("Son etkinlikler")}><div className="recent-activity-heading"><span>{t("SON ETKİNLİKLER")}</span><button onClick={() => setActiveView("activity")}>{t("Tümünü gör")}<ArrowRight/></button></div>{activity.length ? activity.slice(0, 3).map((item, index) => <button className="recent-activity-row" key={`${item.time}-${index}`} onClick={() => setActiveView("activity")}><span className="recent-activity-mark">{item.error ? <TriangleAlert className="mode-alert"/> : index === 0 ? <Activity/> : <Check/>}</span><span className="recent-activity-copy"><strong>{localize(item.title)}</strong><small>{localize(item.detail)}</small><time>{item.time}</time></span></button>) : <div className="recent-activity-empty"><strong>{t("Henüz etkinlik yok")}</strong><span>{t("Oyun ve profil hareketleri burada görünür.")}</span></div>}</section>
         </aside>
       </div>
 
-      <footer className="statusbar"><span><span className="status-dot"/>Hazır</span><span className="status-separator"/><span><Monitor/>{monitors.length} monitör</span><span className="status-separator"/><span><Gamepad2/>{games.length} oyun</span><span className="status-spacer"/><span>{isTauri() && hydrated ? "PIXEL SHIFT" : "PIXEL SHIFT PROTOTİPİ"} <i>·</i> WINDOWS 11</span></footer>
+      <footer className="statusbar"><span><span className="status-dot"/>{t("Hazır")}</span><span className="status-separator"/><span><Monitor/>{monitors.length === 1 ? t("1 monitör") : monitors.length + " " + t("monitör")}</span><span className="status-separator"/><span><Gamepad2/>{games.length === 1 ? t("1 oyun") : games.length + " " + t("oyun")}</span><span className="status-spacer"/><span>{isTauri() && hydrated ? "PIXEL SHIFT" : t("PIXEL SHIFT PROTOTİPİ")} <i>·</i> WINDOWS 11</span></footer>
 
-      {notice && <div role="status" className="toast"><CheckCircle2/><span>{notice}</span><button aria-label="Bildirimi kapat" onClick={() => setNotice("")}><X/></button></div>}
+      {notice && <div role="status" className="toast"><CheckCircle2/><span>{localize(notice)}</span><button aria-label={t("Bildirimi kapat")} onClick={() => setNotice("")}><X/></button></div>}
 
-      {setupDone === false && hydrated && <div className="modal-backdrop setup-backdrop"><section className="setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-title"><div className="setup-brand"><div className="brand-mark"><span/><span/><span/></div><span>PIXEL SHIFT <i>İLK KURULUM</i></span><button className="modal-close" aria-label="Pencereyi kapat" onClick={() => setSetupDone(true)}><X/></button></div><div className="setup-progress"><span className={setupStep >= 0 ? "current" : ""}/><span className={setupStep >= 1 ? "current" : ""}/><span className={setupStep >= 2 ? "current" : ""}/></div>
-        {setupStep === 0 ? <><div className="setup-kicker">ADIM 1 / 3 <span>·</span> EKRAN SEÇİMİ</div><h2 id="setup-title">Oyun ekranınızı seçin</h2><p className="setup-description">Bu ekran varsayılan oyun monitörünüz olacak. Bu tercih istediğiniz zaman değiştirilebilir.</p><div className="setup-monitor-list">
+      {setupDone === false && hydrated && <div className="modal-backdrop setup-backdrop"><section className="setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-title"><div className="setup-brand"><div className="brand-mark"><span/><span/><span/></div><span>PIXEL SHIFT <i>{t("İLK KURULUM")}</i></span><button className="modal-close" aria-label={t("Pencereyi kapat")} onClick={() => setSetupDone(true)}><X/></button></div><div className="setup-progress"><span className={setupStep >= 0 ? "current" : ""}/><span className={setupStep >= 1 ? "current" : ""}/><span className={setupStep >= 2 ? "current" : ""}/></div>
+        {setupStep === 0 ? <><div className="setup-kicker">{t("ADIM 1 / 3")} <span>·</span> {t("EKRAN SEÇİMİ")}</div><h2 id="setup-title">{t("Oyun ekranınızı seçin")}</h2><p className="setup-description">{t("Bu ekran varsayılan oyun monitörünüz olacak. Bu tercih istediğiniz zaman değiştirilebilir.")}</p><div className="setup-monitor-list">
           {(!monitors.length || monitorError || (selectedMonitor && !lookup(""))) && <div className="field-warning">
-            {monitorError || (selectedMonitor ? missing("") : "Etkin ekran bulunamadı.")} <button className="secondary-button" onClick={() => refreshMonitors(true)}>Yenile</button>
+            {localize(monitorError) || (selectedMonitor ? missing("") : t("Etkin ekran bulunamadı."))} <button className="secondary-button" onClick={() => refreshMonitors(true)}>{t("Yenile")}</button>
           </div>}
-          {monitors.map(m => <button className={`setup-monitor-option ${selectedMonitor === m.id ? "chosen" : ""}`} key={m.id} onClick={() => chooseDefaultMonitor(m)}><div className="setup-monitor-icon"><Monitor/></div><span><strong>{m.name}</strong><small>{m.model} · {m.resolution} · {m.refresh}</small></span><span className="radio-dot">{selectedMonitor === m.id && <i/>}</span></button>)}</div><div className="setup-footer"><span>1 / 3</span>
+          {monitors.map(m => <button className={`setup-monitor-option ${selectedMonitor === m.id ? "chosen" : ""}`} key={m.id} onClick={() => chooseDefaultMonitor(m)}><div className="setup-monitor-icon"><Monitor/></div><span><strong>{localize(m.name)}</strong><small>{localize(m.model)} · {m.resolution} · {localize(roundedHz(m.refresh))}</small></span><span className="radio-dot">{selectedMonitor === m.id && <i/>}</span></button>)}</div><div className="setup-footer"><span>1 / 3</span>
           {isTauri() && storage === "empty" && <label className="profile-import">
-            Tarayıcı profillerini içe aktar
+            {t("Tarayıcı profillerini içe aktar")}
             <input type="file" accept=".json,application/json" onChange={async event => {
               const file = event.target.files?.[0]
               event.target.value = ""
@@ -498,72 +505,74 @@ export default function ElarManager() {
                 await importProfiles(file)
                 window.location.reload()
               } catch {
-                setNotice("Profiller aktarılamadı. Dosyayı ve depolama alanını kontrol edin.")
+                setNotice(t("Profiller aktarılamadı. Dosyayı ve depolama alanını kontrol edin."))
               }
             }}/>
           </label>}
-          <button className="primary-button" onClick={() => setSetupStep(1)}>Devam et<ArrowRight/></button></div></> : setupStep === 1 ? <>
-            <div className="setup-kicker">ADIM 2 / 3 · OYUNLAR</div><h2 id="setup-title">Oyunlarını ekle</h2>
-            <p className="setup-description">Kurulu oyunları tara veya EXE ve Windows kısayollarını seç. Bu adımı daha sonra da tamamlayabilirsin.</p>
-            <button className="secondary-button" onClick={() => setShowAdd(true)}><FolderPlus/>Oyun ekle · {games.length} kayıt</button>
-            <div className="setup-footer"><button className="back-button" onClick={() => setSetupStep(0)}><ArrowLeft/>Geri</button><span>2 / 3</span>
-              <button className="primary-button" onClick={() => setSetupStep(2)}>Devam et<ArrowRight/></button></div></> : <><div className="setup-kicker">ADIM 3 / 3 <span>·</span> HAZIRSINIZ</div><div className="setup-complete-mark"><Check/></div><h2 id="setup-title">Oyun alanınız hazır</h2><p className="setup-description">{games.length} oyun ve {lookup("")?.name ?? missing("")}. Her oyuna özel ekran profili şimdi oluşturabilirsiniz.</p><div className="setup-summary"><span><Gamepad2/>Oyun kütüphanesi<strong>{games.length} oyun</strong></span><span><Monitor/>Varsayılan ekran<strong>{monitors.find(m => m.id === selectedMonitor)?.name}</strong></span></div><div className="setup-footer"><button className="back-button" onClick={() => setSetupStep(1)}><ArrowLeft/>Geri</button><span>3 / 3</span><button className="primary-button" onClick={completeSetup}>PIXEL SHIFT&apos;ı kullan<Check/></button></div></>}
+          <button className="primary-button" onClick={() => setSetupStep(1)}>{t("Devam et")}<ArrowRight/></button></div></> : setupStep === 1 ? <>
+            <div className="setup-kicker">{t("ADIM 2 / 3 · OYUNLAR")}</div><h2 id="setup-title">{t("Oyunlarını ekle")}</h2>
+            <p className="setup-description">{t("Kurulu oyunları tara veya EXE ve Windows kısayollarını seç. Bu adımı daha sonra da tamamlayabilirsin.")}</p>
+            <button className="secondary-button" onClick={() => setShowAdd(true)}><FolderPlus/>{t("Oyun ekle ·")} {games.length === 1 ? t("1 kayıt") : games.length + " " + t("kayıt")}</button>
+            <div className="setup-footer"><button className="back-button" onClick={() => setSetupStep(0)}><ArrowLeft/>{t("Geri")}</button><span>2 / 3</span>
+              <button className="primary-button" onClick={() => setSetupStep(2)}>{t("Devam et")}<ArrowRight/></button></div></> : <><div className="setup-kicker">{t("ADIM 3 / 3")} <span>·</span> {t("HAZIRSINIZ")}</div><div className="setup-complete-mark"><Check/></div><h2 id="setup-title">{t("Oyun alanınız hazır")}</h2><p className="setup-description">{games.length === 1 ? t("1 oyun ve") : games.length + " " + t("oyun ve")} {localize(lookup("")?.name) || missing("")}{t(". Her oyuna özel ekran profili şimdi oluşturabilirsiniz.")}</p><div className="setup-summary"><span><Gamepad2/>{t("Oyun kütüphanesi")}<strong>{games.length === 1 ? t("1 oyun") : games.length + " " + t("oyun")}</strong></span><span><Monitor/>{t("Varsayılan ekran")}<strong>{localize(monitors.find(m => m.id === selectedMonitor)?.name)}</strong></span></div><div className="setup-footer"><button className="back-button" onClick={() => setSetupStep(1)}><ArrowLeft/>{t("Geri")}</button><span>3 / 3</span><button className="primary-button" onClick={completeSetup}>{t("PIXEL SHIFT'ı kullan")}<Check/></button></div></>}
       </section></div>}
 
-      {editing && draft && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) { setEditing(null); setDraft(null) } }}><section className="editor-modal" role="dialog" aria-modal="true" aria-labelledby="editor-title"><header className="editor-header"><div className="editor-game-art" style={{ backgroundImage: `url(${artwork(draft)})` }}/><div><span className="eyebrow-small">OYUN PROFİLİ / DÜZENLE</span><h2 id="editor-title">{editing.title}</h2><span className="editor-publisher">{editing.publisher}</span><label className="editor-cover-change"><ImagePlus/><span>Kapağı değiştir</span><input type="file" accept="image/*" aria-label="Yeni oyun kapağı seç" onChange={event => { const file = event.target.files?.[0]; if (file) void updateCover(file); event.target.value = "" }}/></label></div><button className="modal-close" aria-label="Düzenleyiciyi kapat" onClick={() => { setEditing(null); setDraft(null) }}><X/></button></header><div className="editor-scroll">
+      {editing && draft && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) { setEditing(null); setDraft(null) } }}><section className="editor-modal" role="dialog" aria-modal="true" aria-labelledby="editor-title"><header className="editor-header"><div className="editor-game-art" style={{ backgroundImage: `url(${artwork(draft)})` }}/><div><span className="eyebrow-small">{t("OYUN PROFİLİ / DÜZENLE")}</span><h2 id="editor-title">{editing.title}</h2><span className="editor-publisher">{localize(editing.publisher)}</span><label className="editor-cover-change"><ImagePlus/><span>{t("Kapağı değiştir")}</span><input type="file" accept="image/*" aria-label={t("Yeni oyun kapağı seç")} onChange={event => { const file = event.target.files?.[0]; if (file) void updateCover(file); event.target.value = "" }}/></label></div><button className="modal-close" aria-label={t("Düzenleyiciyi kapat")} onClick={() => { setEditing(null); setDraft(null) }}><X/></button></header><div className="editor-scroll">
         {monitorPicker(draft.launch, launch => setDraft({ ...draft, launch }))}
         <ProfileEditorSection profile={draft.launch} screen={lookup(draft.launch.monitor)}
           update={launch => setDraft({ ...draft, launch })}/>
         <div className="editor-note"><ShieldCheck/><div>
-          <strong>Oyun kapanınca · Genel masaüstü profili</strong>
+          <strong>{t("Oyun kapanınca · Genel masaüstü profili")}</strong>
           <p>{desktopSummary}</p>
-          <p>Bu profili Ayarlar’dan değiştirebilirsiniz.</p>
+          <p>{t("Bu profili Ayarlar’dan değiştirebilirsiniz.")}</p>
         </div></div>
-        <div className="exe-row"><HardDrive/><span><small>OYUN DOSYASI{!draft.installed && " · BULUNAMADI"}</small><strong title={draft.exe}>{draft.exe}</strong></span><button disabled={running === draft.id} onClick={relocate}>Değiştir</button></div></div><footer className="editor-footer"><button className="remove-button" disabled={running === draft.id} onClick={() => setShowDelete(true)}><Trash2/>Oyunu kaldır</button><span className="editor-unsaved">Değişiklikler kaydedilmedi</span><button className="secondary-button" onClick={() => { setEditing(null); setDraft(null) }}>İptal</button><button className="primary-button" onClick={saveDraft} disabled={Boolean(draftIssue)}><Check/>Profili kaydet</button></footer></section></div>}
+        <div className="exe-row"><HardDrive/><span><small>{t("OYUN DOSYASI")}{!draft.installed && " · " + t("BULUNAMADI")}</small><strong title={draft.exe}>{draft.exe}</strong></span><button disabled={running === draft.id} onClick={relocate}>{t("Değiştir")}</button></div></div><footer className="editor-footer"><button className="remove-button" disabled={running === draft.id} onClick={() => setShowDelete(true)}><Trash2/>{t("Oyunu kaldır")}</button><span className="editor-unsaved">{t("Değişiklikler kaydedilmedi")}</span><button className="secondary-button" onClick={() => { setEditing(null); setDraft(null) }}>{t("İptal")}</button><button className="primary-button" onClick={saveDraft} disabled={Boolean(draftIssue)}><Check/>{t("Profili kaydet")}</button></footer></section></div>}
 
       {showAdd && <LibraryPicker close={() => setShowAdd(false)} add={addGames} log={appendActivity}/>}
 
-      {approval && <div className="modal-backdrop"><section className="small-modal" role="dialog" aria-label="Oyunu başlat">
-        <h2>{approval.title}</h2><p>Bu dosyaya güveniyorsanız başlatın. Ekran modu değişirse 15 saniye içinde onay vermeniz gerekir.</p>
+      {approval && <div className="modal-backdrop"><section className="small-modal" role="dialog" aria-label={t("Oyunu başlat")}>
+        <h2>{approval.title}</h2><p>{t("Bu dosyaya güveniyorsanız başlatın. Ekran modu değişirse 15 saniye içinde onay vermeniz gerekir.")}</p>
         <p style={{overflowWrap:"anywhere"}}>{approval.exe}</p><div className="small-modal-footer">
-          <button className="secondary-button" onClick={() => setApproval(null)}>Vazgeç</button>
-          <button className="primary-button" onClick={() => { setApproval(null); launchGame(approval,true) }}>Oyunu başlat</button>
+          <button className="secondary-button" onClick={() => setApproval(null)}>{t("Vazgeç")}</button>
+          <button className="primary-button" onClick={() => { setApproval(null); launchGame(approval,true) }}>{t("Oyunu başlat")}</button>
         </div></section></div>}
       {session && (session.phase === "confirmGame" || session.phase === "confirmDesktop") && <div className="modal-backdrop">
-        <section className="small-modal" role="alertdialog" aria-label="Görüntüyü doğrula">
-          <h2>{session.message}</h2><p>Onay vermezseniz önceki ekran modu {session.remaining} saniye içinde geri yüklenecek.</p>
+        <section className="small-modal" role="alertdialog" aria-label={t("Görüntüyü doğrula")}>
+          <h2>{localize(session.message)}</h2><p>{t("Onay vermezseniz önceki ekran modu {0} saniye içinde geri yüklenecek.",session.remaining)}</p>
           <div className="small-modal-footer">
-            <button className="secondary-button" onClick={() => engine.respond(false)}>Geri dön</button>
-            <button className="primary-button" onClick={() => engine.respond(true)}>{session.phase === "confirmGame" ? "Onayla ve başlat" : "Görüntüyü koru"}</button>
+            <button className="secondary-button" onClick={() => engine.respond(false)}>{t("Geri dön")}</button>
+            <button className="primary-button" onClick={() => engine.respond(true)}>{session.phase === "confirmGame" ? t("Onayla ve başlat") : t("Görüntüyü koru")}</button>
           </div>
         </section></div>}
-      {engine.error && <div className="modal-backdrop"><section className="small-modal" role="alertdialog" aria-label="Oturum hatası">
-        <h2>Oturum tamamlanamadı</h2><p>{engine.error}</p>
+      {engine.error && <div className="modal-backdrop"><section className="small-modal" role="alertdialog" aria-label={t("Oturum hatası")}>
+        <h2>{t("Oturum tamamlanamadı")}</h2><p>{localize(engine.error)}</p>
         <div className="small-modal-footer">
-          <button className="secondary-button" onClick={engine.retry}>Ekran kurtarmayı dene</button>
-          <button className="primary-button" onClick={engine.dismiss}>Kapat</button>
+          <button className="secondary-button" onClick={engine.retry}>{t("Ekran kurtarmayı dene")}</button>
+          <button className="primary-button" onClick={engine.dismiss}>{t("Kapat")}</button>
         </div></section></div>}
 
 
-      {showDelete && <div className="modal-backdrop"><section className="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-title"><div className="delete-icon"><Trash2/></div><h2 id="delete-title">Oyun kaldırılsın mı?</h2><p><strong>{editing?.title}</strong> ve bu oyuna ait ekran profili kütüphanenizden kaldırılacak.</p><div className="small-modal-footer"><button className="secondary-button" onClick={() => setShowDelete(false)}>Vazgeç</button><button className="danger-button" onClick={removeGame}>Oyunu kaldır</button></div></section></div>}
+      {showDelete && <div className="modal-backdrop"><section className="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-title"><div className="delete-icon"><Trash2/></div><h2 id="delete-title">{t("Oyun kaldırılsın mı?")}</h2><p><strong>{editing?.title}</strong> {t("ve bu oyuna ait ekran profili kütüphanenizden kaldırılacak.")}</p><div className="small-modal-footer"><button className="secondary-button" onClick={() => setShowDelete(false)}>{t("Vazgeç")}</button><button className="danger-button" onClick={removeGame}>{t("Oyunu kaldır")}</button></div></section></div>}
     </main>
   )
 }
 
 function MonitorManagement({ monitors, selectedMonitor, onSelect, onRefresh, reading, status }: { reading: boolean; status: string; monitors: MonitorItem[]; selectedMonitor: string; onSelect: (monitor: MonitorItem) => void; onRefresh: () => void }) {
-  return <section className="subview"><div className="eyebrow"><span className="eyebrow-line"/>DONANIM <span className="eyebrow-index">02</span></div><div className="subview-heading"><div><h1>Monitörler</h1><p className="intro">Varsayılan oyun ekranını seçin. {isTauri() ? "Windows’un etkin ekranları gösteriliyor." : "Tarayıcı önizlemesi"}</p></div><button className="secondary-button monitor-refresh" disabled={reading} onClick={onRefresh}><RefreshCw/>{reading ? "Yenileniyor…" : "Yenile"}</button></div>
-    {status && <p className="field-warning" role="status">{status} Kayıtlarınız korunuyor.</p>}
+  const { t,localize } = useLanguage()
+  return <section className="subview"><div className="eyebrow"><span className="eyebrow-line"/>{t("DONANIM")} <span className="eyebrow-index">02</span></div><div className="subview-heading"><div><h1>{t("Monitörler")}</h1><p className="intro">{t("Varsayılan oyun ekranını seçin.")} {isTauri() ? t("Windows’un etkin ekranları gösteriliyor.") : t("Tarayıcı önizlemesi")}</p></div><button className="secondary-button monitor-refresh" disabled={reading} onClick={onRefresh}><RefreshCw/>{reading ? t("Yenileniyor…") : t("Yenile")}</button></div>
+    {status && <p className="field-warning" role="status">{localize(status)} {t("Kayıtlarınız korunuyor.")}</p>}
     {monitors.length ? <div className="monitor-list">{monitors.map((monitor, index) => {
       const isSelected = monitor.id === selectedMonitor
-      return <article className={`monitor-card ${isSelected ? "monitor-selected" : ""}`} key={monitor.id}><div className="monitor-art"><div className="monitor-bezel"><div className="monitor-screen"><div className="screen-shine"/><span>{String(index + 1).padStart(2, "0")}</span></div><div className="monitor-stand"/></div></div><div className="monitor-info"><div className="monitor-name-row"><h2>{monitor.name}</h2>{isSelected && <span className="default-badge"><Check/>VARSAYILAN</span>}</div><p>{monitor.model}</p><div className="monitor-specs"><span><Monitor/>{monitor.resolution}</span><span><Activity/>{monitor.refresh}</span><span>{monitor.modes?.length ? `${monitor.modes.length} mod` : "Mod listesi yok"}</span></div></div><div className="monitor-card-action">{isSelected ? <span className="selected-label"><CheckCircle2/>Varsayılan oyun ekranı</span> : <button className="secondary-button" onClick={() => onSelect(monitor)}>Oyun ekranı yap</button>}</div></article>
-    })}</div> : <div className="monitor-empty"><Monitor/><h2>Monitör bulunamadı</h2><p>Ekran bağlantısını kontrol edip Yenile’ye basın.</p></div>}
-    <div className="monitor-note"><CircleHelp/><p>Varsayılan ekranı kullanan profiller seçiminizi izler. Belirli bir monitöre bağlanan profillerin hedefi korunur.</p></div>
+      return <article className={`monitor-card ${isSelected ? "monitor-selected" : ""}`} key={monitor.id}><div className="monitor-art"><div className="monitor-bezel"><div className="monitor-screen"><div className="screen-shine"/><span>{String(index + 1).padStart(2, "0")}</span></div><div className="monitor-stand"/></div></div><div className="monitor-info"><div className="monitor-name-row"><h2>{localize(monitor.name)}</h2>{isSelected && <span className="default-badge"><Check/>{t("VARSAYILAN")}</span>}</div><p>{localize(monitor.model)}</p><div className="monitor-specs"><span><Monitor/>{monitor.resolution}</span><span><Activity/>{localize(roundedHz(monitor.refresh))}</span><span>{monitor.modes?.length ? monitor.modes.length === 1 ? t("1 mod") : t("{0} mod",monitor.modes.length) : t("Mod listesi yok")}</span></div></div><div className="monitor-card-action">{isSelected ? <span className="selected-label"><CheckCircle2/>{t("Varsayılan oyun ekranı")}</span> : <button className="secondary-button" onClick={() => onSelect(monitor)}>{t("Oyun ekranı yap")}</button>}</div></article>
+    })}</div> : <div className="monitor-empty"><Monitor/><h2>{t("Monitör bulunamadı")}</h2><p>{t("Ekran bağlantısını kontrol edip Yenile’ye basın.")}</p></div>}
+    <div className="monitor-note"><CircleHelp/><p>{t("Varsayılan ekranı kullanan profiller seçiminizi izler. Belirli bir monitöre bağlanan profillerin hedefi korunur.")}</p></div>
   </section>
 }
 
 function ProfileEditorSection({ profile, screen, update }: {
   profile: Profile; screen?: MonitorItem; update: (next: Profile) => void
 }) {
+  const { locale,t,localize } = useLanguage()
   const { ratios, resolutions, rates, selected } = modeOptions(profile, screen)
   const issue = profileIssue(profile, screen)
   const change = (field: "ratio" | "resolution" | "refresh", value: string) => {
@@ -573,28 +582,28 @@ function ProfileEditorSection({ profile, screen, update }: {
   const resolution = resolutions.includes(profile.resolution) ? profile.resolution : ""
   return <section className="profile-section">
     <div className="editor-fields">
-      <label className="editor-field"><span>EN-BOY ORANI</span>
+      <label className="editor-field"><span>{t("EN-BOY ORANI")}</span>
         <select value={ratio} disabled={!ratios.length} onChange={event => change("ratio", event.target.value)}>
-          {!ratio && <option value="" disabled>Oran seçin</option>}
+          {!ratio && <option value="" disabled>{t("Oran seçin")}</option>}
           {ratios.map(value => <option key={value}>{value}</option>)}
         </select><ChevronDown/>
       </label>
-      <label className="editor-field"><span>ÇÖZÜNÜRLÜK</span>
+      <label className="editor-field"><span>{t("ÇÖZÜNÜRLÜK")}</span>
         <select value={resolution} disabled={!resolutions.length} onChange={event => change("resolution", event.target.value)}>
-          {!resolution && <option value="" disabled>Çözünürlük seçin</option>}
+          {!resolution && <option value="" disabled>{t("Çözünürlük seçin")}</option>}
           {resolutions.map(value => <option key={value}>{value}</option>)}
         </select><ChevronDown/>
       </label>
-      <label className="editor-field"><span>YENİLEME HIZI</span>
+      <label className="editor-field"><span>{t("YENİLEME HIZI")}</span>
         <select value={selected ? rateKey(selected) : ""} disabled={!rates.length} onChange={event => change("refresh", event.target.value)}>
-          {!selected && <option value="" disabled>Hz seçin</option>}
-          {rates.map(mode => <option key={rateKey(mode)} value={rateKey(mode)}>{rateLabel(mode, rates)}</option>)}
+          {!selected && <option value="" disabled>{t("Hz seçin")}</option>}
+          {rates.map(mode => <option key={rateKey(mode)} value={rateKey(mode)}>{rateLabel(mode, rates,locale)}</option>)}
         </select><ChevronDown/>
       </label>
     </div>
-    {issue && <p className="field-warning" role="status">{issue} {profile.resolution && `Kayıtlı seçim: ${profile.ratio} · ${profile.resolution} · ${profile.refresh}`}</p>}
-    {screen && <div className="profile-inline-monitor"><Monitor/><span>GÜNCEL</span>
-      <strong>{screen.model}</strong><span className="inline-spec">{screen.resolution} · {screen.refresh}</span>
+    {issue && <p className="field-warning" role="status">{localize(issue)} {profile.resolution && `${t("Kayıtlı seçim")} · ${profile.ratio} · ${profile.resolution} · ${roundedHz(profile.refresh)}`}</p>}
+    {screen && <div className="profile-inline-monitor"><Monitor/><span>{t("GÜNCEL")}</span>
+      <strong>{localize(screen.model)}</strong><span className="inline-spec">{screen.resolution} · {localize(roundedHz(screen.refresh))}</span>
     </div>}
   </section>
 }

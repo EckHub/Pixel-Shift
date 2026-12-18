@@ -86,14 +86,28 @@ export function selectMode(profile: Profile, screen: MonitorItem, field: "monito
   const current = matchingMode(profileForMonitor(screen), screen)
   const size = candidates.find(mode => sizeOf(mode) === profile.resolution)
     ?? (current && candidates.includes(current) ? current : candidates[0])
-  const rates = candidates.filter(mode => sizeOf(mode) === sizeOf(size))
-  const chosen = rates.find(mode => profile.rate ? rateKey(mode) === rateKey(profile.rate) : refreshText(mode) === profile.refresh)
-    ?? (current && rates.includes(current) ? current : rates[0])
+  if (field !== "monitor" && field !== "refresh" && sizeOf(size) === profile.resolution && matchingMode(profile, screen)) return profile
+  const chosen = candidates.reduce((best, mode) => sizeOf(mode) === sizeOf(size) && frequency(mode) > frequency(best) ? mode : best, size)
   return fromMode(field === "monitor" ? value : profile.monitor, chosen)
 }
 
-export function rateLabel(mode: DisplayMode, rates: DisplayMode[]) {
-  const label = (m: DisplayMode) => frequency(m).toLocaleString("tr-TR", { maximumFractionDigits: 3 })
+export function defaultProfile(screen: MonitorItem) {
+  return selectMode(profileForMonitor(screen), screen, "monitor", "")
+}
+
+export function followDefault(profile: Profile, screen: MonitorItem) {
+  if (profile.monitor || !screen.modes?.some(m => sizeOf(m) === profile.resolution)) return profile
+  return selectMode(profile,screen,"monitor","")
+}
+
+export function roundedHz(value: string) {
+  return /^\d+(\.\d+)? Hz$/.test(value) ? Math.round(parseFloat(value)) + " Hz" : value
+}
+
+export function rateLabel(mode: DisplayMode, rates: DisplayMode[], locale = "tr") {
+  const rounded = Math.round(frequency(mode))
+  if (!rates.some(other => rateKey(other) !== rateKey(mode) && Math.round(frequency(other)) === rounded)) return rounded + " Hz"
+  const label = (m: DisplayMode) => frequency(m).toLocaleString(locale, { maximumFractionDigits: 3 })
   const hz = label(mode)
   return rates.some(other => other !== mode && label(other) === hz) ? `${hz} Hz (${rateKey(mode)})` : `${hz} Hz`
 }

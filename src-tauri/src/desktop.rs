@@ -1,9 +1,11 @@
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{LazyLock, Mutex};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     AppHandle, Manager, WindowEvent,
 };
+use windows::Win32::Globalization::{GetUserDefaultUILanguage, LCIDToLocaleName};
 use windows::{
     Win32::Foundation::HWND,
     Win32::UI::Shell::{Shell_NotifyIconW, NIF_INFO, NIIF_INFO, NIM_MODIFY, NOTIFYICONDATAW},
@@ -13,6 +15,47 @@ use windows::{
     },
 };
 use winreg::{enums::*, RegKey};
+
+#[tauri::command]
+pub fn windows_language() -> String {
+    let mut name = [0u16; 85];
+    let n = unsafe { LCIDToLocaleName(GetUserDefaultUILanguage() as u32, Some(&mut name), 0) };
+    if n <= 1 {
+        return "en".into();
+    }
+    String::from_utf16_lossy(&name[..n as usize - 1])
+        .split('-')
+        .next()
+        .unwrap_or("en")
+        .to_lowercase()
+}
+
+pub struct NativeLabels {
+    open: MenuItem<tauri::Wry>,
+    exit: MenuItem<tauri::Wry>,
+    pub locale: Mutex<String>,
+}
+
+pub fn label<'a>(key: &'a str, locale: &str) -> &'a str {
+    static CATALOG: LazyLock<serde_json::Value> = LazyLock::new(|| {
+        serde_json::from_str(include_str!("../../lib/messages.json")).expect("translation catalog")
+    });
+    if locale == "tr" {
+        return key;
+    }
+    CATALOG[key][locale]
+        .as_str()
+        .or_else(|| CATALOG[key]["en"].as_str())
+        .unwrap_or(key)
+}
+
+#[tauri::command]
+pub fn set_language(labels: tauri::State<NativeLabels>, locale: String) -> tauri::Result<()> {
+    labels.open.set_text(label("Pixel Shift’i aç", &locale))?;
+    labels.exit.set_text(label("Çıkış", &locale))?;
+    *labels.locale.lock().unwrap_or_else(|e| e.into_inner()) = locale;
+    Ok(())
+}
 
 #[derive(Default)]
 pub struct Preferences {
@@ -30,9 +73,21 @@ pub fn show(app: &AppHandle) {
 }
 
 pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-    let open = MenuItem::with_id(app, "show", "Pixel Shift’i aç", true, None::<&str>)?;
-    let exit = MenuItem::with_id(app, "exit", "Çıkış", true, None::<&str>)?;
+    let locale = windows_language();
+    let open = MenuItem::with_id(
+        app,
+        "show",
+        label("Pixel Shift’i aç", &locale),
+        true,
+        None::<&str>,
+    )?;
+    let exit = MenuItem::with_id(app, "exit", label("Çıkış", &locale), true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &exit])?;
+    app.manage(NativeLabels {
+        open,
+        exit,
+        locale: Mutex::new(locale),
+    });
     TrayIconBuilder::with_id("pixel-shift")
         .icon(
             app.default_window_icon()

@@ -20,6 +20,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             displays::read_monitors,
             desktop::preferences,
+            desktop::windows_language,
+            desktop::set_language,
             desktop::startup,
             desktop::hardware,
             desktop::notify,
