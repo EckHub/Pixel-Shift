@@ -1,3 +1,4 @@
+pub mod launch;
 mod scan;
 mod shell;
 use std::{
@@ -14,6 +15,8 @@ pub struct Entry {
     exe: String,
     build: String,
     icon: Option<String>,
+    #[serde(skip)]
+    route: Option<launch::Route>,
 }
 
 fn local(path: &Path) -> bool {
@@ -53,6 +56,7 @@ fn entry(path: &Path, source: String, title: String, launcher: &str, build: Stri
         exe: path.to_string_lossy().replace('/', "\\"),
         build,
         icon: None,
+        route: None,
     }
 }
 
@@ -96,6 +100,26 @@ fn selected(path: PathBuf) -> Result<Entry, String> {
                     "Steam kısayolundan oyun belirlenemedi. Oyunun EXE dosyasını seçin.".into(),
                 );
             }
+        } else if exe
+            .file_name()
+            .is_some_and(|v| v.eq_ignore_ascii_case("RiotClientServices.exe"))
+        {
+            let product = args
+                .split_whitespace()
+                .find_map(|a| a.strip_prefix("--launch-product="));
+            let source = match product {
+                Some("valorant") => "riot:valorant",
+                Some("league_of_legends") => "riot:leagueoflegends",
+                Some("bacon") => "riot:legendsofruneterra",
+                _ => return Err("Riot kısayolundaki oyun tanınamadı.".into()),
+            };
+            // Never forward shortcut arguments. Rebuild the command from installed metadata.
+            let mut game = scan::all()
+                .into_iter()
+                .find(|e| e.source == source)
+                .ok_or("Riot kısayolunun yerel kurulumu bulunamadı.")?;
+            game.icon = shell::icon(Path::new(&game.exe));
+            return Ok(game);
         } else if !args.trim().is_empty() {
             return Err(
                 "Bu kısayol ek komutlar içeriyor. Oyunun EXE dosyasını doğrudan seçin.".into(),
@@ -113,7 +137,10 @@ fn selected(path: PathBuf) -> Result<Entry, String> {
         if !executable(&target) {
             return Err("Geçerli bir Windows oyun EXE dosyası bulunamadı.".into());
         }
-        entry(&target, String::new(), title, "Manuel", String::new())
+        scan::all()
+            .into_iter()
+            .find(|game| Path::new(&game.exe) == target)
+            .unwrap_or_else(|| entry(&target, String::new(), title, "Manuel", String::new()))
     };
     if local(&custom) && ext(&custom, "ico") && custom.is_file() {
         game.icon = shell::icon(&custom);

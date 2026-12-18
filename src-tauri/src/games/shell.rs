@@ -78,17 +78,24 @@ pub fn link(path: &Path) -> windows::core::Result<(PathBuf, String, PathBuf)> {
 pub fn icon(path: &Path) -> Option<String> {
     // Windows Shell parsing requires backslashes, including for old saved paths.
     let path = path.to_string_lossy().replace('/', "\\");
-    let (width, height, mut pixels) = unsafe {
+    // The picker and library refresh may ask Shell to populate the same icon cache entry.
+    static EXTRACTION: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let lock = EXTRACTION.lock().unwrap_or_else(|e| e.into_inner());
+    let (width, height, mut pixels) = [128, 48].into_iter().find_map(|size| unsafe {
+        if size == 48 {
+            std::thread::sleep(std::time::Duration::from_millis(60));
+        }
         let item: IShellItemImageFactory =
-            SHCreateItemFromParsingName(&HSTRING::from(path), None).ok()?;
+            SHCreateItemFromParsingName(&HSTRING::from(path.as_str()), None).ok()?;
         let bitmap = item
-            .GetImage(SIZE { cx: 128, cy: 128 }, SIIGBF_ICONONLY)
+            .GetImage(SIZE { cx: size, cy: size }, SIIGBF_ICONONLY)
             .ok()?;
         let result = read_bitmap(bitmap);
         let _ = DeleteObject(bitmap.into());
-        result?
-    };
-    for pixel in pixels.chunks_exact_mut(4) {
+        result
+    })?;
+    drop(lock);
+    for pixel in pixels.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
         let alpha = pixel[3] as u32;
         if alpha > 0 && alpha < 255 {
@@ -128,13 +135,15 @@ unsafe fn read_bitmap(bitmap: HBITMAP) -> Option<(u32, u32, Vec<u8>)> {
     if !(1..=512).contains(&width) || !(1..=512).contains(&height) {
         return None;
     }
-    let mut info = BITMAPINFO::default();
-    info.bmiHeader = BITMAPINFOHEADER {
-        biSize: size_of::<BITMAPINFOHEADER>() as u32,
-        biWidth: width,
-        biHeight: -height,
-        biPlanes: 1,
-        biBitCount: 32,
+    let mut info = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: width,
+            biHeight: -height,
+            biPlanes: 1,
+            biBitCount: 32,
+            ..Default::default()
+        },
         ..Default::default()
     };
     let mut pixels = vec![0u8; (width * height * 4) as usize];

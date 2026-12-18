@@ -25,7 +25,7 @@ export function GameGuide({ games }: { games: Game[] }) {
   return <section className="subview guide">
     <div className="eyebrow"><span className="eyebrow-line"/>DONANIM VE PERFORMANS</div>
     <h1>Oyun Rehberi</h1>
-    <p className="intro">Ayarları kendiniz deneyin. Pixel Shift oyuna veya Windows’a değişiklik uygulamaz.</p>
+    <p className="intro">Ayarları kendiniz deneyin. Rehber önerileri otomatik uygulanmaz.</p>
     {error && <p className="field-warning">{error}</p>}
     {hardware && <div className="hardware">
       <div><Cpu/> İşlemci<strong>{hardware.cpu || "Okunamadı"}</strong></div>

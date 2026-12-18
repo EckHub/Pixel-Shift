@@ -4,6 +4,14 @@ export type Entry = { source: string; title: string; launcher: string; exe: stri
 export type Game = {
   id: string; title: string; publisher: string; image: string; color: string; launch: Profile
   exe: string; installed: boolean; favorite: boolean; playedSeconds: number; source?: string; build?: string
+  lastSession?: { token: string; seconds: number }
+}
+// Native samples are cumulative. A repeated poll or a WebView reload must not add time twice.
+export function creditSession(game: Game, token: string, seconds: number): Game {
+  if (!token || !Number.isSafeInteger(seconds) || seconds <= 0) return game
+  const previous = game.lastSession?.token === token ? game.lastSession.seconds : 0
+  if (!Number.isSafeInteger(previous) || previous < 0 || seconds <= previous) return game
+  return { ...game, playedSeconds: game.playedSeconds + (seconds - previous), lastSession: { token, seconds } }
 }
 export const emptyProfile: Profile = { monitor: "", ratio: "", resolution: "", refresh: "" }
 const legacyIds: Record<string,string> = { "steam:730":"cs2", "steam:578080":"pubg", "steam:1172470":"apex", "riot:valorant":"valorant" }

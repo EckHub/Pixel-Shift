@@ -225,13 +225,21 @@ fn epic(file: &Path) -> Option<Entry> {
     if !executable(&exe) {
         return None;
     }
-    Some(entry(
+    let mut game = entry(
         &exe,
         format!("epic:{}", data["AppName"].as_str()?),
         data["DisplayName"].as_str()?.into(),
         "Epic Games",
         data["AppVersionString"].as_str().unwrap_or_default().into(),
-    ))
+    );
+    if let (Some(namespace), Some(catalog), Some(app)) = (
+        data["CatalogNamespace"].as_str(),
+        data["CatalogItemId"].as_str(),
+        data["AppName"].as_str(),
+    ) {
+        game.route = super::launch::epic_route([namespace, catalog, app])
+    }
+    Some(game)
 }
 
 pub fn all() -> Vec<Entry> {
@@ -245,7 +253,7 @@ pub fn all() -> Vec<Entry> {
     );
     if let Some(riot) = json(&data.join("Riot Games/RiotClientInstalls.json")) {
         if let Some(installs) = riot["associated_client"].as_object() {
-            for location in installs.keys() {
+            for (location, client) in installs {
                 let root = Path::new(location);
                 for (title, path) in [
                     ("VALORANT", r"VALORANT.exe"),
@@ -254,13 +262,17 @@ pub fn all() -> Vec<Entry> {
                 ] {
                     let exe = root.join(path);
                     if executable(&exe) {
-                        result.push(entry(
+                        let mut game = entry(
                             &exe,
                             format!("riot:{}", normalized(title)),
                             title.into(),
                             "Riot Games",
                             String::new(),
-                        ))
+                        );
+                        game.route = client.as_str().map(|p| {
+                            super::launch::Route::Riot(PathBuf::from(p.replace('/', "\\")))
+                        });
+                        result.push(game);
                     }
                 }
             }

@@ -2,9 +2,13 @@ use windows::Win32::Devices::Display::*;
 use windows::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, ERROR_SUCCESS};
 
 mod modes;
+mod switch;
+pub(crate) use switch::{Target, Windows};
 
 #[derive(serde::Serialize)]
 pub struct Monitor {
+    #[serde(skip)]
+    current: Option<modes::Mode>,
     id: String,
     name: String,
     model: String,
@@ -113,6 +117,7 @@ fn read_path(
         );
     }
     Ok(Monitor {
+        current: modes::normalized(mode.width, mode.height, rate.Numerator, rate.Denominator),
         id,
         name: String::new(),
         model,
@@ -131,6 +136,20 @@ pub async fn read_monitors(catalog: Option<bool>) -> Result<Vec<Monitor>, String
 }
 
 fn snapshot(include_modes: bool) -> Result<Vec<Monitor>, String> {
+    let (paths, modes) = configuration()?;
+    let catalog = include_modes.then(modes::Catalog::new);
+    let mut monitors: Vec<_> = paths
+        .iter()
+        .map(|path| read_path(path, &modes, catalog.as_ref()))
+        .collect::<Result<_, _>>()?;
+    monitors.sort_by_key(|m| !m.primary);
+    for (index, monitor) in monitors.iter_mut().enumerate() {
+        monitor.name = format!("Ekran {}", index + 1);
+    }
+    Ok(monitors)
+}
+
+fn configuration() -> Result<(Vec<DISPLAYCONFIG_PATH_INFO>, Vec<DISPLAYCONFIG_MODE_INFO>), String> {
     let flags = QDC_ONLY_ACTIVE_PATHS;
     for _ in 0..3 {
         let (mut count, mut mode_count) = (0, 0);
@@ -139,7 +158,7 @@ fn snapshot(include_modes: bool) -> Result<Vec<Monitor>, String> {
             return Err(format!("Ekran bilgileri okunamadı ({}).", status.0));
         }
         if count == 0 {
-            return Ok(Vec::new());
+            return Ok((Vec::new(), Vec::new()));
         }
         let mut paths = vec![DISPLAYCONFIG_PATH_INFO::default(); count as usize];
         let mut modes = vec![DISPLAYCONFIG_MODE_INFO::default(); mode_count as usize];
@@ -161,17 +180,8 @@ fn snapshot(include_modes: bool) -> Result<Vec<Monitor>, String> {
             return Err(format!("Etkin ekranlar okunamadı ({}).", status.0));
         }
         modes.truncate(mode_count as usize);
-        let catalog = include_modes.then(modes::Catalog::new);
-        let mut monitors: Vec<_> = paths
-            .iter()
-            .take(count as usize)
-            .map(|path| read_path(path, &modes, catalog.as_ref()))
-            .collect::<Result<_, _>>()?;
-        monitors.sort_by_key(|m| !m.primary);
-        for (index, monitor) in monitors.iter_mut().enumerate() {
-            monitor.name = format!("Ekran {}", index + 1);
-        }
-        return Ok(monitors);
+        paths.truncate(count as usize);
+        return Ok((paths, modes));
     }
     Err("Ekran bağlantıları değişti. Yeniden deneyin.".to_owned())
 }

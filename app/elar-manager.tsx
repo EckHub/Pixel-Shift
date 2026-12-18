@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Image from "next/image"
 import { GameGuide } from "./game-guide"
+import { useSession } from "./use-session"
 import { LibraryPicker } from "./library-picker"
 import { FlameFrame } from "./flame-frame"
 import { getVersion } from "@tauri-apps/api/app"
@@ -14,7 +15,7 @@ import {
   Activity, ArrowDownUp, BookOpen, Info, TriangleAlert, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown,
   CircleHelp, Clock3, FolderPlus, Gamepad2, HardDrive, Headphones, History,
   ImagePlus, ListFilter, Monitor, MoreHorizontal, Play, Plus, Power, RefreshCw,
-  Search, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Square, Star, Trash2, X
+  Search, Settings2, ShieldCheck, Sparkles, Square, Star, Trash2, X
 } from "lucide-react"
 
 import {
@@ -52,10 +53,7 @@ export default function ElarManager() {
   const [setupStep, setSetupStep] = useState(0)
   const [editing, setEditing] = useState<Game | null>(null)
   const [draft, setDraft] = useState<Game | null>(null)
-  const [running, setRunning] = useState<string | null>(null)
-  const [currentDisplay, setCurrentDisplay] = useState<Profile>(emptyProfile)
-  const [manualChanged, setManualChanged] = useState(false)
-  const [manualDraft, setManualDraft] = useState<Profile | null>(null)
+  const [approval, setApproval] = useState<Game | null>(null)
   const [showAdd, setShowAdd] = useState(false)
   const [showDelete, setShowDelete] = useState(false)
   const [version, setVersion] = useState("")
@@ -246,7 +244,11 @@ export default function ElarManager() {
     const model = known.find(m => m.id === (id || selectedMonitor))?.model
     return model ? `${model} · Bağlı değil` : "Monitör bağlı değil"
   }
-  const currentId = running ? currentDisplay.monitor : selectedMonitor
+  const engine = useSession(hydrated, setGames, appendActivity, setNotice, refreshMonitors)
+  const { session } = engine
+  const running = session?.id
+  const activeGame = games.find(game => game.id === running)
+  const currentId = session?.monitor || selectedMonitor
   const currentMonitor = lookup(currentId)
   const desktopMonitor = desktopProfile ? lookup(desktopProfile.monitor) : undefined
   const desktopIssue = desktopProfile && profileIssue(desktopProfile, desktopMonitor)
@@ -302,28 +304,24 @@ export default function ElarManager() {
       URL.revokeObjectURL(imageUrl)
     }
   }
-  const launchGame = (game: Game) => {
-    const target = lookup(game.launch.monitor)
-    if (!target) { failure(missing(game.launch.monitor) + ". Profildeki hedefi kontrol edin."); return }
-    const issue = profileIssue(game.launch, target)
-    if (issue) { failure(issue + " Oyun profilini düzenleyin."); return }
-    setCurrentDisplay({ ...game.launch, monitor: target.id }); setManualChanged(false); setRunning(game.id)
-    appendActivity("Profil simülasyonu başladı", `${game.title} · ${game.launch.resolution}, ${game.launch.refresh}`)
-  }
-  const closeGame = () => {
-    const game = games.find(g => g.id === running)
-    if (!game) return
-    if (desktopProfile && !desktopIssue) setCurrentDisplay(desktopProfile)
-    setRunning(null); setManualChanged(false)
-    appendActivity("Simülasyon sona erdi", `${game.title} · ${desktopSummary}`)
-    setNotice(desktopMonitor && !desktopIssue ? "Simülasyon bitti. Genel masaüstü profili simüle edildi." : desktopSummary)
+  const launchGame = (game: Game, approved = false) => {
+    if (!isTauri()) return failure("Oyunu Windows uygulamasından başlatın.")
+    if (storage === "unreadable") return failure("Kayıtlar okunamadığı için oyun başlatılamıyor.")
+    if (!game.installed) return failure("Oyun dosyası bulunamadı. Profildeki dosya konumunu güncelleyin.")
+    const screen = lookup(game.launch.monitor)
+    const mode = matchingMode(game.launch,screen)
+    const desktop = desktopProfile && matchingMode(desktopProfile,desktopMonitor)
+    if (!screen || !mode) return failure(profileIssue(game.launch,screen) || "Oyun modunu kontrol edin.")
+    if (!desktopMonitor || !desktop) return failure("Genel masaüstü profili geçersiz. Ayarlar’dan güncelleyin.")
+    if (!approved && (!game.source || game.source.startsWith("gog:"))) { setApproval(game); return }
+    void engine.start(game, {monitor:screen.id,mode}, {monitor:desktopMonitor.id,mode:desktop})
   }
   const saveDraft = () => {
     if (!draft) return
     const mode = matchingMode(draft.launch, lookup(draft.launch.monitor))
     if (!mode) { failure(draftIssue || "Geçerli bir ekran modu seçin."); return }
     const launch = fromMode(draft.launch.monitor, mode)
-    setGames(prev => prev.map(g => g.id === draft.id ? { ...draft, launch } : g))
+    setGames(prev => prev.map(g => g.id === draft.id ? { ...g, image:draft.image, launch } : g))
     appendActivity("Profil kaydedildi", `${draft.title} · ${draft.launch.resolution}, ${draft.launch.refresh}`)
     setEditing(null); setDraft(null); inform("Profil değişiklikleri kaydedildi.")
   }
@@ -390,18 +388,22 @@ export default function ElarManager() {
         </nav>
 
         <section className="workspace">
-          <div className="topline"><div className="breadcrumbs"><span>PIXEL SHIFT</span><span className="crumb-slash">/</span><strong>{labels[activeView].toLocaleUpperCase("tr")}</strong></div><div className="top-actions"><span className="status-dot" />{running ? "Simülasyon etkin" : "Sistem hazır"}<button className="help-button" title="Yardım" onClick={() => setNotice("PIXEL SHIFT, oyun başlarken ekran profilini simüle eder; oyun grafik ayarlarına dokunmaz.")}><CircleHelp /></button></div></div>
+          <div className="topline"><div className="breadcrumbs"><span>PIXEL SHIFT</span><span className="crumb-slash">/</span><strong>{labels[activeView].toLocaleUpperCase("tr")}</strong></div><div className="top-actions"><span className="status-dot" />{running ? "Oturum etkin" : "Sistem hazır"}<button className="help-button" title="Yardım" onClick={() => setNotice("Mod değişirse görüntüyü 15 saniye içinde onaylayın. Oyun kapanınca genel masaüstü profili uygulanır.")}><CircleHelp /></button></div></div>
 
           {activeView === "library" && <>
             <section className="hero-row"><div><div className="eyebrow"><span className="eyebrow-line" />OYUN ALANI <span className="eyebrow-index">01 — 04</span></div><h1>Oyun kütüphanesi</h1><p className="intro">Oyunlarını ekle ve ekran profillerini düzenle.</p></div><button className="primary-button add-game-top" onClick={() => setShowAdd(true)}><Plus />Oyun ekle</button></section>
             <div className="library-toolbar"><div className="library-count"><span className="count-number">{String(games.length).padStart(2, "0")}</span><span>OYUN KAYITLI</span></div><div className="toolbar-controls"><label className="search-box"><Search /><input aria-label="Oyun ara" placeholder="Kütüphanede ara" value={query} onChange={e => setQuery(e.target.value)} /><kbd>⌘ K</kbd></label><label className="sort-select"><ArrowDownUp /><select aria-label="Sıralama" value={sort} onChange={e => setSort(e.target.value)}><option>Adı: A–Z</option><option>Adı: Z–A</option><option>Favoriler önce</option><option>En çok oynanan</option></select><ChevronDown /></label></div></div>
-            {running && <div className="running-banner"><span className="live-pip"/><div><strong>{games.find(g => g.id === running)?.title} · Simülasyon</strong><span>Gösterilen profil: {currentDisplay.resolution} · {currentDisplay.refresh}{manualChanged ? " · Oyun içi değişiklik algılandı" : ""}</span></div><button onClick={() => setManualDraft(currentDisplay)}><SlidersHorizontal />Ekranı değiştir</button><button className="close-game" onClick={closeGame}><Power />Simülasyonu bitir</button></div>}
+            {(session || engine.pending) && <div className="running-banner" role="status"><span className="live-pip"/>
+              <div><strong>{activeGame?.title || "Oturum hazırlanıyor"}</strong>
+                <span>{session?.message} {session?.phase === "playing" && " · " + formatPlayTime(session.seconds)}</span></div>
+              {session?.phase === "waiting" && <button onClick={() => engine.respond(false)}>Beklemeyi iptal et</button>}
+            </div>}
             {visibleGames.length > 0 ? <div className="game-grid">{visibleGames.map((game, index) => <article className={`game-card ${running === game.id ? "is-running" : ""}`} key={game.id} style={{ "--game-accent": game.color } as React.CSSProperties} tabIndex={0} aria-label={`${game.title} profil ayarları. Açmak için Enter tuşuna basın.`} onClick={() => openEditor(game)} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); openEditor(game) } }}>
               {game.id === mostPlayedGameId && <FlameFrame/>}
               <div className="cover-wrap"><Image src={artwork(game)} alt={`${game.title} oyun posteri`} fill sizes="(max-width: 850px) 34vw, (max-width: 1199px) 18vw, 170px" className={`cover-image ${iconOnly(game) ? "game-icon" : ""}`} priority={index < 2} unoptimized onError={event => { if (!event.currentTarget.src.includes("game-default.png")) event.currentTarget.src = "/covers/game-default.png" }} /><div className="cover-shade"/><div className="cover-topline"><span className="cover-tag" title={game.installed ? game.publisher : "Profil düzenleyicisinden dosya seçin"}>{game.installed ? game.publisher : "Dosya yok"}</span><div className="cover-controls"><button className={`favorite-toggle ${game.favorite ? "is-favorite" : ""}`} aria-label={game.favorite ? `${game.title} favorilerden çıkar` : `${game.title} favorilere ekle`} aria-pressed={game.favorite} onClick={event => { event.stopPropagation(); toggleFavorite(game) }}><Star fill={game.favorite ? "currentColor" : "none"}/></button><button className="card-more" aria-label={`${game.title} profil ayarları`} onClick={event => { event.stopPropagation(); openEditor(game) }}><MoreHorizontal /></button></div></div><div className="cover-title-wrap"><span className="game-index" title={profileIssue(game.launch, lookup(game.launch.monitor))}>
                 {profileIssue(game.launch, lookup(game.launch.monitor)) && <b className="mode-alert">⚠ </b>}
                 {game.launch.resolution || "Profil seçin"} {game.launch.refresh && <i>·</i>} {game.launch.refresh}
-              </span><h2>{game.title}</h2><div className="poster-meta"><span><Clock3/>{formatPlayTime(game.playedSeconds)}</span><span>{game.launch.ratio}</span></div><button className="play-button" onClick={event => { event.stopPropagation(); launchGame(game) }} disabled={Boolean(running)}><Play fill="currentColor" />Simüle et</button></div>{running === game.id && <span className="game-live-label"><span className="live-pip"/>SİMÜLASYON</span>}</div>
+              </span><h2>{game.title}</h2><div className="poster-meta"><span><Clock3/>{formatPlayTime(game.playedSeconds)}</span><span>{game.launch.ratio}</span></div><button className="play-button" onClick={event => { event.stopPropagation(); launchGame(game) }} disabled={Boolean(running) || engine.pending}><Play fill="currentColor" />Başlat</button></div>{running === game.id && <span className="game-live-label"><span className="live-pip"/>{session?.phase === "playing" ? "OYUNDA" : "OTURUM"}</span>}</div>
             </article>)}</div> : !games.length ? <div className="empty-state"><Gamepad2/><h3>İlk oyununu ekle</h3>
               <p>Kurulu oyunları tara veya bilgisayarından bir oyun dosyası seç.</p>
               <button className="secondary-button" onClick={() => setShowAdd(true)}>Kütüphaneyi oluştur</button>
@@ -422,13 +424,13 @@ export default function ElarManager() {
               <div className="brand"><div className="brand-mark"><span/><span/><span/></div><span className="brand-name">pixel shift</span></div>
               <p>Geliştirici <strong>ELAR</strong></p><p>Uygulama sürümü <strong>{version || "Okunamadı"}</strong></p>
               <p>Platform <strong>Windows · Tauri 2 · WebView2</strong></p>
-              <p>Oyunlar, profiller ve etkinlikler yerel olarak saklanır. Simülasyonlar oyun başlatmaz, süreye eklenmez ve Windows ekran modunu değiştirmez.</p>
+              <p>Oyunlar, profiller ve etkinlikler yerel olarak saklanır. Süre yalnızca Pixel Shift ile başlatılan ve doğrulanan oyun sürecinde ölçülür.</p>
             </div>
           </section>}
 
           {activeView === "settings" && <section className="subview"><div className="eyebrow"><span className="eyebrow-line"/>TERCİHLER <span className="eyebrow-index">04</span></div><div className="subview-heading"><div><h1>Uygulama ayarları</h1><p className="intro">PIXEL SHIFT&apos;ın bu cihazdaki davranışını özelleştirin.</p></div></div><div className="settings-panel">
             <div className="desktop-settings">
-              <div className="settings-section-title"><span>GENEL MASAÜSTÜ PROFİLİ</span><p>Tüm oyunlar kapandığında kullanılacak ayarlar otomatik kaydedilir. Windows ekran ayarları değişmez.</p></div>
+              <div className="settings-section-title"><span>GENEL MASAÜSTÜ PROFİLİ</span><p>Oyun kapandığında bu profil uygulanır. Oturum sırasında yapılan düzenlemeler bir sonraki oyunda geçerli olur.</p></div>
               {desktopProfile ? <>
                 {monitorPicker(desktopProfile, setDesktopProfile)}
                 <ProfileEditorSection profile={desktopProfile} screen={desktopMonitor} update={setDesktopProfile}/>
@@ -438,7 +440,7 @@ export default function ElarManager() {
             {toggle("Windows ile başlat", "Bu uygulamayı oturum açıldığında çalıştır.", autoStart, toggleStartup, startupBusy)}
             {toggle("Sistem tepsisine küçült", "Küçült ve kapat düğmeleri pencereyi gizler. Çıkmak için tepsi menüsünü kullan.", tray, () => setTray(!tray))}
             {toggle("Windows bildirimleri", "Oyun ekleme ve profil kaydetme bildirimleri.", notifications, () => setNotifications(!notifications))}
-            {toggle("Oyun açılınca tepsiye küçült", "Tercih saklanır. Oyun başlatma henüz etkin değil.", afterLaunch, () => setAfterLaunch(!afterLaunch))}
+            {toggle("Oyun açılınca tepsiye küçült", "Gerçek oyun süreci doğrulandığında pencereyi gizle.", afterLaunch, () => setAfterLaunch(!afterLaunch))}
             <div className="settings-section-title"><span>GÖRÜNÜM</span><p>Bir temaya dokunarak renklerini geri yükleyebilirsin.</p></div>
             <div className="personalize">
               <div className="choices">{(Object.keys(themes) as (keyof typeof themes)[]).map(theme =>
@@ -464,9 +466,12 @@ export default function ElarManager() {
             <strong className="resolution-value">{currentMonitor?.resolution ?? "—"}</strong>
             {currentMonitor && <div className="resolution-meta"><span>{aspectRatio(currentMonitor.resolution)}</span><span>{currentMonitor.refresh}</span></div>}
             {monitorError && <p className="field-warning">{monitorError}</p>}
-            {running && <p className="field-warning">Simülasyon · {currentDisplay.resolution} · {currentDisplay.refresh}</p>}
           </div>
-          {running && <div className="inspector-running"><div className="running-title"><span className="live-pip"/>PROFİL SİMÜLASYONU</div><strong>{games.find(g => g.id === running)?.title}</strong><button onClick={() => setManualDraft(currentDisplay)}><SlidersHorizontal/>Simüle ekran değiştir</button><button className="inspector-close" onClick={closeGame}><Power/>Simülasyonu bitir</button>{manualChanged && <p>Manuel değişiklik korunuyor. PIXEL SHIFT müdahale etmeyecek.</p>}</div>}
+          {session && <div className="inspector-running"><div className="running-title"><span className="live-pip"/>OYUN OTURUMU</div>
+            <strong>{activeGame?.title}</strong><p>{session.message}</p>
+            {session.phase === "waiting" && <button onClick={() => engine.respond(false)}>Beklemeyi iptal et</button>}
+            {session.phase === "playing" && <p>Bu oturum · {session.seconds} sn</p>}
+          </div>}
           <div className="inspector-rule"/>
           <div className="quick-settings"><div className="quick-title"><span>BAŞLATMA DAVRANIŞI</span></div><div className="quick-row"><span><Monitor/>Hedef monitör</span><strong>{currentMonitor?.name ?? "—"}</strong></div><div className="quick-row"><span><Power/>Oyun kapanınca</span><strong>{desktopProfile ? desktopProfile.resolution : "—"}</strong></div></div>
           <section className="recent-activity" aria-label="Son etkinlikler"><div className="recent-activity-heading"><span>SON ETKİNLİKLER</span><button onClick={() => setActiveView("activity")}>Tümünü gör<ArrowRight/></button></div>{activity.length ? activity.slice(0, 3).map((item, index) => <button className="recent-activity-row" key={`${item.time}-${index}`} onClick={() => setActiveView("activity")}><span className="recent-activity-mark">{item.error ? <TriangleAlert className="mode-alert"/> : index === 0 ? <Activity/> : <Check/>}</span><span className="recent-activity-copy"><strong>{item.title}</strong><small>{item.detail}</small><time>{item.time}</time></span></button>) : <div className="recent-activity-empty"><strong>Henüz etkinlik yok</strong><span>Oyun ve profil hareketleri burada görünür.</span></div>}</section>
@@ -512,30 +517,32 @@ export default function ElarManager() {
         <div className="editor-note"><ShieldCheck/><div>
           <strong>Oyun kapanınca · Genel masaüstü profili</strong>
           <p>{desktopSummary}</p>
-          <p>Bu profili Ayarlar’dan değiştirebilirsiniz. Windows ekran ayarları değişmez.</p>
+          <p>Bu profili Ayarlar’dan değiştirebilirsiniz.</p>
         </div></div>
-        <div className="exe-row"><HardDrive/><span><small>OYUN DOSYASI{!draft.installed && " · BULUNAMADI"}</small><strong title={draft.exe}>{draft.exe}</strong></span><button onClick={relocate}>Değiştir</button></div></div><footer className="editor-footer"><button className="remove-button" onClick={() => setShowDelete(true)}><Trash2/>Oyunu kaldır</button><span className="editor-unsaved">Değişiklikler kaydedilmedi</span><button className="secondary-button" onClick={() => { setEditing(null); setDraft(null) }}>İptal</button><button className="primary-button" onClick={saveDraft} disabled={Boolean(draftIssue)}><Check/>Profili kaydet</button></footer></section></div>}
+        <div className="exe-row"><HardDrive/><span><small>OYUN DOSYASI{!draft.installed && " · BULUNAMADI"}</small><strong title={draft.exe}>{draft.exe}</strong></span><button disabled={running === draft.id} onClick={relocate}>Değiştir</button></div></div><footer className="editor-footer"><button className="remove-button" disabled={running === draft.id} onClick={() => setShowDelete(true)}><Trash2/>Oyunu kaldır</button><span className="editor-unsaved">Değişiklikler kaydedilmedi</span><button className="secondary-button" onClick={() => { setEditing(null); setDraft(null) }}>İptal</button><button className="primary-button" onClick={saveDraft} disabled={Boolean(draftIssue)}><Check/>Profili kaydet</button></footer></section></div>}
 
       {showAdd && <LibraryPicker close={() => setShowAdd(false)} add={addGames} log={appendActivity}/>}
 
-      {manualDraft && <div className="modal-backdrop">
-        <section className="small-modal" role="dialog" aria-modal="true" aria-labelledby="manual-title">
-          <div className="small-modal-top"><span className="small-icon"><SlidersHorizontal/></span>
-            <button className="modal-close" aria-label="Kapat" onClick={() => setManualDraft(null)}><X/></button>
-          </div>
-          <h2 id="manual-title">Ekran ayarını değiştir</h2>
-          <p>Simülasyon yalnızca bu oturum için geçerlidir. Windows ekran ayarları değişmez.</p>
-          <ProfileEditorSection profile={manualDraft} screen={lookup(manualDraft.monitor)} update={setManualDraft}/>
+      {approval && <div className="modal-backdrop"><section className="small-modal" role="dialog" aria-label="Oyunu başlat">
+        <h2>{approval.title}</h2><p>Bu dosyaya güveniyorsanız başlatın. Ekran modu değişirse 15 saniye içinde onay vermeniz gerekir.</p>
+        <p style={{overflowWrap:"anywhere"}}>{approval.exe}</p><div className="small-modal-footer">
+          <button className="secondary-button" onClick={() => setApproval(null)}>Vazgeç</button>
+          <button className="primary-button" onClick={() => { setApproval(null); launchGame(approval,true) }}>Oyunu başlat</button>
+        </div></section></div>}
+      {session && (session.phase === "confirmGame" || session.phase === "confirmDesktop") && <div className="modal-backdrop">
+        <section className="small-modal" role="alertdialog" aria-label="Görüntüyü doğrula">
+          <h2>{session.message}</h2><p>Onay vermezseniz önceki ekran modu {session.remaining} saniye içinde geri yüklenecek.</p>
           <div className="small-modal-footer">
-            <button className="secondary-button" onClick={() => setManualDraft(null)}>İptal</button>
-            <button className="primary-button" disabled={!matchingMode(manualDraft, lookup(manualDraft.monitor))} onClick={() => {
-              setCurrentDisplay(manualDraft); setManualChanged(true); setManualDraft(null)
-              appendActivity("Oyun içi ekran değişikliği", `${games.find(g => g.id === running)?.title} · ${manualDraft.resolution}, ${manualDraft.refresh}`)
-              setNotice("Manuel ekran değişikliği simüle edildi.")
-            }}>Değişikliği uygula<Check/></button>
+            <button className="secondary-button" onClick={() => engine.respond(false)}>Geri dön</button>
+            <button className="primary-button" onClick={() => engine.respond(true)}>{session.phase === "confirmGame" ? "Onayla ve başlat" : "Görüntüyü koru"}</button>
           </div>
-        </section>
-      </div>}
+        </section></div>}
+      {engine.error && <div className="modal-backdrop"><section className="small-modal" role="alertdialog" aria-label="Oturum hatası">
+        <h2>Oturum tamamlanamadı</h2><p>{engine.error}</p>
+        <div className="small-modal-footer">
+          <button className="secondary-button" onClick={engine.retry}>Ekran kurtarmayı dene</button>
+          <button className="primary-button" onClick={engine.dismiss}>Kapat</button>
+        </div></section></div>}
 
 
       {showDelete && <div className="modal-backdrop"><section className="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-title"><div className="delete-icon"><Trash2/></div><h2 id="delete-title">Oyun kaldırılsın mı?</h2><p><strong>{editing?.title}</strong> ve bu oyuna ait ekran profili kütüphanenizden kaldırılacak.</p><div className="small-modal-footer"><button className="secondary-button" onClick={() => setShowDelete(false)}>Vazgeç</button><button className="danger-button" onClick={removeGame}>Oyunu kaldır</button></div></section></div>}

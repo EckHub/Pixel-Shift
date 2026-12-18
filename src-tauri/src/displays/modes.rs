@@ -7,30 +7,36 @@ use windows::Win32::Graphics::Gdi::{
     EnumDisplaySettingsExW, DEVMODEW, ENUM_DISPLAY_SETTINGS_FLAGS, ENUM_DISPLAY_SETTINGS_MODE,
 };
 
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, serde::Serialize)]
-pub(super) struct Mode {
+#[derive(
+    Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize,
+)]
+pub(crate) struct Mode {
     pub width: u32,
     pub height: u32,
-    numerator: u32,
-    denominator: u32,
+    pub numerator: u32,
+    pub denominator: u32,
 }
 
 type Modes = BTreeSet<Mode>;
 
-fn insert(modes: &mut Modes, width: u32, height: u32, n: u32, d: u32) {
+pub(super) fn normalized(width: u32, height: u32, n: u32, d: u32) -> Option<Mode> {
     if width == 0 || height == 0 || d == 0 || n <= d {
-        return;
+        return None;
     }
     let (mut a, mut b) = (n, d);
     while b != 0 {
         (a, b) = (b, a % b);
     }
-    modes.insert(Mode {
+    Some(Mode {
         width,
         height,
         numerator: n / a,
         denominator: d / a,
-    });
+    })
+}
+
+fn insert(modes: &mut Modes, width: u32, height: u32, n: u32, d: u32) {
+    modes.extend(normalized(width, height, n, d));
 }
 
 fn dxgi_modes(output: &IDXGIOutput, rotated: bool) -> windows::core::Result<Modes> {

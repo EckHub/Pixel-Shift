@@ -1,10 +1,22 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { appearance, leader, mergeEntries, restoreGame, themes } from "../lib/library.ts"
+import { appearance, creditSession, leader, mergeEntries, restoreGame, themes } from "../lib/library.ts"
 import { guides, recommendation } from "../lib/guide.ts"
 
 const profile = {monitor:"device1", ratio:"16:9",resolution:"1920 × 1080",refresh:"59.94 Hz", rate:{numerator:60000,denominator:1001}}
 const sample = {source:"steam:730",title:"Counter-Strike 2",exe:"C:/Steam/cs2.exe",launcher:"Steam",build:"123"}
+test("only new seconds count across polls, reload and the next game",()=>{
+  const [zero]=mergeEntries([], [sample], profile)
+  assert.equal(creditSession(zero,"client",0),zero)
+  const first=creditSession(zero,"one",8)
+  const reload=restoreGame(JSON.parse(JSON.stringify(first)))
+  assert.equal(creditSession(reload,"one",8),reload)
+  assert.equal(creditSession(reload,"one",4),reload)
+  const next=creditSession(creditSession(reload,"one",12),"two",2)
+  assert.equal(next.playedSeconds,14)
+  assert.equal(leader([next,{...zero,id:"other",playedSeconds:15}]),"other")
+  assert.equal(leader([creditSession(next,"two",4),{...zero,id:"other",playedSeconds:15}]),next.id)
+})
 test("old sample minutes never create a leader; local seconds survive restart",()=>{
   const saved=restoreGame({playTimeMinutes:5000,id:"example",exe:".../test.exe"})
   assert.equal(saved.playedSeconds,0)

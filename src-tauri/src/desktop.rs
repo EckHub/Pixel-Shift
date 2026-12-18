@@ -21,7 +21,7 @@ pub struct Preferences {
     after_launch: AtomicBool,
 }
 
-fn show(app: &AppHandle) {
+pub fn show(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
         let _ = window.unminimize();
@@ -44,6 +44,7 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "show" => show(app),
+            "exit" if app.state::<crate::session::Engine>().busy() => show(app),
             "exit" => app.exit(0),
             _ => {}
         })
@@ -60,12 +61,18 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             }
         })
         .build(app)?;
+    crate::session::startup(app.handle());
     Ok(())
 }
 
 pub fn window_event(window: &tauri::Window, event: &WindowEvent) {
     if let WindowEvent::CloseRequested { api, .. } = event {
-        if window.state::<Preferences>().tray.load(Ordering::Relaxed) && window.hide().is_ok() {
+        if window.state::<crate::session::Engine>().busy() {
+            api.prevent_close();
+            let _ = window.hide();
+        } else if window.state::<Preferences>().tray.load(Ordering::Relaxed)
+            && window.hide().is_ok()
+        {
             api.prevent_close();
         }
     }
@@ -83,8 +90,6 @@ pub fn preferences(
     state.after_launch.store(after_launch, Ordering::Relaxed);
 }
 
-// Future launch confirmation calls this internally, never on a simulated session.
-#[allow(dead_code)]
 pub fn on_game_started(app: &AppHandle) -> tauri::Result<()> {
     if app
         .state::<Preferences>()
